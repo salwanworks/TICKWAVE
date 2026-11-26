@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tickwave · Live stock board</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--sky:#EAF4FD;--mist:#D3E8F9;--blue:#2F8FE3;--deep:#0E3A63;--ink:#10263B;--muted:#6C8299;--up:#13935B;--down:#D64545;--card:#fff}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%}
+body{font-family:Manrope,system-ui,sans-serif;background:var(--sky);color:var(--ink);display:flex;flex-direction:column;padding:14px;gap:14px;font-variant-numeric:tabular-nums}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:22px;color:var(--deep);letter-spacing:-.02em}
+.brand svg{width:34px;height:34px}
+.tools{display:flex;align-items:center;gap:14px;font-size:14px;color:var(--muted)}
+.stepper{display:flex;align-items:center;background:#fff;border-radius:999px;padding:3px;box-shadow:0 1px 0 var(--mist)}
+.stepper button{width:30px;height:30px;border:0;border-radius:50%;background:var(--mist);color:var(--deep);font:700 18px/1 Manrope;cursor:pointer}
+.stepper button:hover{background:var(--blue);color:#fff}
+.stepper b{min-width:64px;text-align:center;color:var(--ink);font-size:14px}
+.badge{display:flex;align-items:center;gap:6px;font-weight:500}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--up)}
+.dot.demo{background:#E0A526}
+button:focus-visible,input:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+main{flex:1;min-height:0;display:grid;gap:12px}
+.card{background:var(--card);border-radius:18px;padding:14px 16px 10px;display:flex;flex-direction:column;min-height:0;min-width:0;box-shadow:0 1px 0 var(--mist),0 8px 24px -16px rgba(14,58,99,.25)}
+.card{position:relative}
+.card:focus-within{z-index:5}
+.sug{position:absolute;top:46px;left:12px;right:12px;background:#fff;border-radius:12px;box-shadow:0 12px 32px -8px rgba(14,58,99,.35),0 0 0 1px var(--mist);overflow-y:auto;max-height:260px}
+.sug button{display:flex;justify-content:space-between;gap:10px;width:100%;border:0;background:none;padding:9px 12px;text-align:left;font:500 13px Manrope;color:var(--ink);cursor:pointer}
+.sug button.on,.sug button:hover{background:var(--sky)}
+.sug small{color:var(--muted);white-space:nowrap}
+.sug .none{padding:10px 12px;font-size:13px;color:var(--muted)}
+.top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.sym{width:100%;max-width:240px;border:0;border-radius:8px;background:var(--sky);padding:5px 9px;font:800 14px Manrope;color:var(--deep);text-transform:uppercase}
+.name{font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:55%}
+.price{font-size:clamp(24px,3.2vw,38px);font-weight:800;letter-spacing:-.02em;margin-top:8px;line-height:1.1}
+.chg{font-size:14px;font-weight:700;margin-top:2px}
+.up{color:var(--up)}.down{color:var(--down)}
+.chart{flex:1;min-height:40px;margin:8px -4px 2px}
+.chart svg{width:100%;height:100%;display:block}
+.foot{display:flex;justify-content:space-between;font-size:12px;color:var(--muted)}
+.msg{flex:1;display:grid;place-items:center;color:var(--muted);font-size:14px;text-align:center}
+@media(max-width:700px){main{grid-template-columns:1fr!important;grid-auto-rows:minmax(230px,auto)}body{height:auto}}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <svg viewBox="0 0 34 34" aria-hidden="true"><rect width="34" height="34" rx="10" fill="#2F8FE3"/><path d="M5 22c4 0 4-9 8-9s4 12 8 12 4-10 8-10" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    Tickwave
+  </div>
+  <div class="tools">
+    <span class="badge"><i class="dot" id="dot"></i><span id="status">Connecting…</span></span>
+    <div class="stepper"><button id="minus" aria-label="Fewer stocks">−</button><b id="count"></b><button id="plus" aria-label="More stocks">+</button></div>
+  </div>
+</header>
+<main id="grid"></main>
+<script>
+const DEF=['RELIANCE','JIOFIN','TATACAPITAL','^NSEI'], MAX=12, POLL=15000;
+let st; try{st=JSON.parse(localStorage.getItem('tickwave'))}catch(e){}
+st=st&&st.syms?st:{n:4,syms:DEF.slice()};
+while(st.syms.length<MAX)st.syms.push('');
+const data={}, demoSeries={};
+const save=()=>{try{localStorage.setItem('tickwave',JSON.stringify(st))}catch(e){}};
+const norm=s=>{s=s.trim().toUpperCase();return !s?'':/[.^=]/.test(s)?s:s+'.NS'};
+const fmt=(v,c)=>(c==='INR'||!c?'₹':'')+Number(v).toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2});
+const cols=n=>n<=1?1:n<=2?2:n<=3?3:n<=4?2:n<=6?3:n<=9?(n===9?3:4):4;
+
+function demo(sym){
+  let s=demoSeries[sym];
+  if(!s){let h=0;for(const ch of sym)h=(h*31+ch.charCodeAt(0))>>>0;const base=200+h%2800;
+    s={base,pts:[base],prev:base*(1+((h%7)-3)/200)};
+    for(let i=0;i<60;i++)s.pts.push(s.pts[s.pts.length-1]*(1+(Math.random()-.5)*.004));}
+  s.pts.push(s.pts[s.pts.length-1]*(1+(Math.random()-.5)*.004));
+  if(s.pts.length>80)s.pts.shift();
+  demoSeries[sym]=s;
+  const p=s.pts[s.pts.length-1];
+  return{live:false,price:p,prev:s.prev,name:'Demo data',cur:'INR',hi:Math.max(...s.pts),lo:Math.min(...s.pts),pts:s.pts.slice()};
+}
+async function getQuote(sym){
+  try{
+    const r=await fetch('/api/quote?symbol='+encodeURIComponent(sym));
+    if(!r.ok)throw 0;
+    const c=(await r.json()).chart.result[0],m=c.meta,q=c.indicators.quote[0];
+    const pts=q.close.filter(v=>v!=null);
+    return{live:true,price:m.regularMarketPrice,prev:m.chartPreviousClose,name:m.shortName||m.symbol,cur:m.currency,hi:m.regularMarketDayHigh,lo:m.regularMarketDayLow,pts};
+  }catch(e){return demo(sym)}
+}
+function chart(pts,up){
+  if(pts.length<2)return'';
+  const W=300,H=100,mn=Math.min(...pts),mx=Math.max(...pts),r=mx-mn||1;
+  const xy=pts.map((v,i)=>[i/(pts.length-1)*W,H-6-(v-mn)/r*(H-14)]);
+  const line=xy.map((p,i)=>(i?'L':'M')+p[0].toFixed(1)+' '+p[1].toFixed(1)).join('');
+  const col=up?'#2F8FE3':'#D64545',id='g'+Math.random().toString(36).slice(2,7);
+  return `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none"><defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${col}" stop-opacity=".28"/><stop offset="1" stop-color="${col}" stop-opacity="0"/></linearGradient></defs><path d="${line}L${W} ${H}L0 ${H}Z" fill="url(#${id})"/><path d="${line}" fill="none" stroke="${col}" stroke-width="2.2" stroke-linejoin="round" vector-effect="non-scaling-stroke"/></svg>`;
+}
+function paint(i){
+  const sym=norm(st.syms[i]),body=document.getElementById('b'+i),d=data[sym];
+  if(!sym){body.innerHTML='<div class="msg">Type a symbol above, e.g. RELIANCE</div>';return}
+  if(!d){body.innerHTML='<div class="msg">Loading…</div>';return}
+  const ch=d.price-d.prev,pc=ch/d.prev*100,up=ch>=0;
+  body.innerHTML=`<div class="name" style="max-width:none">${d.name}</div>
+  <div class="price">${fmt(d.price,d.cur)}</div>
+  <div class="chg ${up?'up':'down'}">${up?'▲':'▼'} ${Math.abs(ch).toFixed(2)} (${Math.abs(pc).toFixed(2)}%)</div>
+  <div class="chart">${chart(d.pts,up)}</div>
+  <div class="foot"><span>Low ${fmt(d.lo,d.cur)}</span><span>High ${fmt(d.hi,d.cur)}</span></div>`;
+}
+
+const LOCAL=[['RELIANCE.NS','Reliance Industries'],['JIOFIN.NS','Jio Financial Services'],['TATACAPITAL.NS','Tata Capital'],['TCS.NS','Tata Consultancy Services'],['INFY.NS','Infosys'],['HDFCBANK.NS','HDFC Bank'],['ICICIBANK.NS','ICICI Bank'],['SBIN.NS','State Bank of India'],['TATAMOTORS.NS','Tata Motors'],['TATASTEEL.NS','Tata Steel'],['ITC.NS','ITC'],['WIPRO.NS','Wipro'],['ADANIENT.NS','Adani Enterprises'],['BHARTIARTL.NS','Bharti Airtel'],['^NSEI','Nifty 50'],['^BSESN','BSE Sensex']];
+function lev(a,b){const d=[...Array(b.length+1).keys()];for(let i=1;i<=a.length;i++){let p=d[0];d[0]=i;for(let j=1;j<=b.length;j++){const t=d[j];d[j]=Math.min(d[j]+1,d[j-1]+1,p+(a[i-1]===b[j-1]?0:1));p=t}}return d[b.length]}
+function localSuggest(q){
+  q=q.toLowerCase();
+  return LOCAL.map(([sym,name])=>{
+    const words=(sym.replace(/\..*/,'')+' '+name).toLowerCase().split(/\s+/);
+    const hit=(sym+' '+name).toLowerCase().includes(q);
+    const d=Math.min(...words.map(w=>lev(q,w.slice(0,q.length+1))));
+    return{sym,name,ex:'NSE/BSE',score:hit?0:d};
+  }).filter(x=>x.score<=Math.max(1,Math.floor(q.length/4))).sort((a,b)=>a.score-b.score).slice(0,6);
+}
+async function suggest(q){
+  try{
+    const r=await fetch('/api/search?q='+encodeURIComponent(q));
+    if(!r.ok)throw 0;
+    const list=(await r.json()).quotes.filter(x=>x.symbol&&['EQUITY','INDEX','ETF'].includes(x.quoteType))
+      .map(x=>({sym:x.symbol,name:x.shortname||x.longname||'',ex:x.exchDisp||''}));
+    const rank=x=>/\.(NS|BO)$/.test(x.sym)||x.sym[0]==='^'?0:1;
+    list.sort((a,b)=>rank(a)-rank(b));
+    return list.length?list.slice(0,6):localSuggest(q);
+  }catch(e){return localSuggest(q)}
+}
+function wire(el,i){
+  const inp=el.querySelector('input'),box=el.querySelector('.sug');
+  let items=[],on=-1,timer,seq=0;
+  const close=()=>{box.hidden=true;items=[];on=-1};
+  const pick=x=>{inp.value=x.sym;st.syms[i]=x.sym;save();close();paint(i);refresh()};
+  const show=()=>{
+    box.innerHTML=items.length?items.map((x,k)=>`<button type="button" data-k="${k}" class="${k===on?'on':''}"><span><b>${x.sym}</b> ${x.name}</span><small>${x.ex}</small></button>`).join(''):'<div class="none">No match. Check the spelling.</div>';
+    box.hidden=false;
+  };
+  inp.addEventListener('input',()=>{
+    clearTimeout(timer);const q=inp.value.trim();
+    if(q.length<2){close();return}
+    timer=setTimeout(async()=>{const my=++seq;const r=await suggest(q);if(my!==seq)return;items=r;on=-1;show()},250);
+  });
+  inp.addEventListener('keydown',e=>{
+    if(box.hidden)return;
+    if(e.key==='ArrowDown'){on=Math.min(on+1,items.length-1);show();e.preventDefault()}
+    else if(e.key==='ArrowUp'){on=Math.max(on-1,0);show();e.preventDefault()}
+    else if(e.key==='Enter'&&items.length){pick(items[on>=0?on:0]);e.preventDefault()}
+    else if(e.key==='Escape')close();
+  });
+  box.addEventListener('mousedown',e=>{const b=e.target.closest('button');if(b){e.preventDefault();pick(items[+b.dataset.k])}});
+  inp.addEventListener('blur',()=>{seq++;setTimeout(close,100)});
+  inp.addEventListener('change',()=>{if(!box.hidden&&items.length)return;st.syms[i]=inp.value.trim();save();paint(i);refresh()});
+}
+function build(){
+  const g=document.getElementById('grid'),n=st.n,c=cols(n);
+  g.style.gridTemplateColumns=`repeat(${c},1fr)`;
+  g.style.gridTemplateRows=`repeat(${Math.ceil(n/c)},1fr)`;
+  g.innerHTML='';
+  for(let i=0;i<n;i++){
+    const el=document.createElement('section');el.className='card';
+    el.innerHTML=`<div class="top"><input class="sym" value="${st.syms[i]}" placeholder="Search stock or symbol" aria-label="Search stock or symbol" maxlength="30" spellcheck="false" autocomplete="off"></div><div class="sug" hidden></div><div id="b${i}" style="display:flex;flex-direction:column;flex:1;min-height:0"></div>`;
+    wire(el,i);
+    g.appendChild(el);paint(i);
+  }
+  document.getElementById('count').textContent=n+(n===1?' stock':' stocks');
+}
+async function refresh(){
+  const syms=[...new Set(st.syms.slice(0,st.n).map(norm).filter(Boolean))];
+  await Promise.all(syms.map(async s=>{data[s]=await getQuote(s)}));
+  for(let i=0;i<st.n;i++)paint(i);
+  const live=syms.length&&syms.every(s=>data[s]&&data[s].live);
+  document.getElementById('dot').className='dot'+(live?'':' demo');
+  document.getElementById('status').textContent=live?'Live · updates every 15s':'Demo data · deploy to Vercel for live prices';
+}
+document.getElementById('plus').onclick=()=>{if(st.n<MAX){st.n++;save();build();refresh()}};
+document.getElementById('minus').onclick=()=>{if(st.n>1){st.n--;save();build();refresh()}};
+build();refresh();setInterval(refresh,POLL);
+</script>
+</body>
+</html>
