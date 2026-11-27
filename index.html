@@ -68,7 +68,7 @@ let st = {
 };
 const data={}, demoSeries={};
 const save=()=>{try{localStorage.setItem('tickwave',JSON.stringify(st))}catch(e){}};
-const norm=s=>{s=s.trim().toUpperCase();return !s?'':/[.^=]/.test(s)?s:s+'.NS'};
+const norm = s => s.trim().toUpperCase();
 const fmt=(v,c)=>(c==='INR'||!c?'₹':'')+Number(v).toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2});
 const cols=n=>n<=1?1:n<=2?2:n<=3?3:n<=4?2:n<=6?3:n<=9?(n===9?3:4):4;
 
