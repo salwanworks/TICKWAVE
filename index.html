@@ -105,10 +105,28 @@ main{flex:1;min-height:0;display:grid;gap:12px}
 <script>
 const MAX=12, POLL=1000;
 
-let st = {
-  n: 4,
-  syms: Array(MAX).fill('')
-};
+
+let st;
+
+try {
+  st = JSON.parse(localStorage.getItem('tickwave'));
+} catch (e) {
+  st = null;
+}
+
+if (!st || !Array.isArray(st.syms)) {
+  st = {
+    n: 4,
+    syms: Array(MAX).fill('')
+  };
+}
+
+st.n = Math.min(MAX, Math.max(1, Number(st.n) || 4));
+
+st.syms = Array.from(
+  { length: MAX },
+  (_, i) => typeof st.syms[i] === 'string' ? st.syms[i] : ''
+);
 const data={}, demoSeries={};
 const save=()=>{try{localStorage.setItem('tickwave',JSON.stringify(st))}catch(e){}};
 const norm = s => s.trim().toUpperCase();
