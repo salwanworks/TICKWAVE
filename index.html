@@ -42,6 +42,49 @@ main{flex:1;min-height:0;display:grid;gap:12px}
 .up{color:var(--up)}.down{color:var(--down)}
 .chart{flex:1;min-height:40px;margin:8px -4px 2px}
 .chart svg{width:100%;height:100%;display:block}
+
+.chart-inner {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  min-height: 40px;
+}
+
+.chart-inner svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+  overflow: visible;
+}
+
+.chart-tooltip {
+  position: absolute;
+  top: 4px;
+  left: 8px;
+  z-index: 10;
+  padding: 6px 9px;
+  border-radius: 7px;
+  background: #10263B;
+  color: #fff;
+  font-size: 11px;
+  line-height: 1.5;
+  white-space: nowrap;
+  pointer-events: none;
+  box-shadow: 0 3px 10px rgba(0,0,0,.18);
+}
+
+.chart-tooltip strong {
+  display: block;
+  font-size: 13px;
+}
+
+.chart-tooltip span {
+  color: #D3E8F9;
+}
+
+.chart-inner svg {
+  cursor: crosshair;
+}
 .foot{display:flex;justify-content:space-between;font-size:12px;color:var(--muted)}
 .msg{flex:1;display:grid;place-items:center;color:var(--muted);font-size:14px;text-align:center}
 @media(max-width:700px){main{grid-template-columns:1fr!important;grid-auto-rows:minmax(230px,auto)}body{height:auto}}
@@ -117,7 +160,14 @@ async function getQuote(sym) {
       throw new Error('Invalid stock data');
     }
 
-    const pts = q.close.filter(v => v != null);
+    const timestamps = c.timestamp || [];
+
+    const pts = timestamps
+      .map((time, i) => ({
+        time,
+        price: q.close[i]
+      }))
+      .filter(point => point.price != null);
 
     if (!pts.length) {
       throw new Error('No price history received');
@@ -140,44 +190,172 @@ async function getQuote(sym) {
   }
 }
 
-function chart(pts,up){
-  if(pts.length<2)return'';
-  const W=300,H=100,mn=Math.min(...pts),mx=Math.max(...pts),r=mx-mn||1;
-  const xy=pts.map((v,i)=>[i/(pts.length-1)*W,H-6-(v-mn)/r*(H-14)]);
-  const line=xy.map((p,i)=>(i?'L':'M')+p[0].toFixed(1)+' '+p[1].toFixed(1)).join('');
-  const col=up?'#2F8FE3':'#D64545',id='g'+Math.random().toString(36).slice(2,7);
-  return `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none"><defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${col}" stop-opacity=".28"/><stop offset="1" stop-color="${col}" stop-opacity="0"/></linearGradient></defs><path d="${line}L${W} ${H}L0 ${H}Z" fill="url(#${id})"/><path d="${line}" fill="none" stroke="${col}" stroke-width="2.2" stroke-linejoin="round" vector-effect="non-scaling-stroke"/></svg>`;
+
+function chart(pts, up) {
+  if (pts.length < 2) return '';
+
+  const W = 300, H = 100;
+  const prices = pts.map(p => p.price);
+  const mn = Math.min(...prices);
+  const mx = Math.max(...prices);
+  const r = mx - mn || 1;
+
+  const xy = pts.map((p, i) => [
+    i / (pts.length - 1) * W,
+    H - 6 - (p.price - mn) / r * (H - 14)
+  ]);
+
+  const line = xy.map((p, i) =>
+    (i ? 'L' : 'M') + p[0].toFixed(1) + ' ' + p[1].toFixed(1)
+  ).join('');
+
+  const col = up ? '#2F8FE3' : '#D64545';
+  const id = 'g' + Math.random().toString(36).slice(2, 7);
+
+  return `
+    <div class="chart-inner">
+      <svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">
+        <defs>
+          <linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="${col}" stop-opacity=".28"/>
+            <stop offset="1" stop-color="${col}" stop-opacity="0"/>
+          </linearGradient>
+        </defs>
+
+        <path d="${line}L${W} ${H}L0 ${H}Z"
+          fill="url(#${id})"/>
+
+        <path d="${line}" fill="none" stroke="${col}"
+          stroke-width="2.2" stroke-linejoin="round"
+          vector-effect="non-scaling-stroke"/>
+
+        <line class="chart-guide" x1="0" y1="0" x2="0" y2="${H}"
+          stroke="${col}" stroke-width="1"
+          stroke-dasharray="3 3" opacity="0"/>
+
+        <circle class="chart-dot" cx="0" cy="0" r="4"
+          fill="${col}" stroke="#fff" stroke-width="2"
+          opacity="0"/>
+      </svg>
+
+      <div class="chart-tooltip" hidden></div>
+    </div>
+  `;
 }
-function paint(i){
-  const sym=norm(st.syms[i]),body=document.getElementById('b'+i),d=data[sym];
-  if(!sym){body.innerHTML='<div class="msg">Type a symbol above, e.g. RELIANCE</div>';return}
+
+function paint(i) {
+  const sym = norm(st.syms[i]);
+  const body = document.getElementById('b' + i);
+  const d = data[sym];
+
+  if (!sym) {
+    body.innerHTML = '<div class="msg">Type a symbol above, e.g. RELIANCE</div>';
+    return;
+  }
+
   if (d === undefined) {
-  body.innerHTML = '<div class="msg">Loading stock data…</div>';
-  return;
-}
+    body.innerHTML = '<div class="msg">Loading stock data…</div>';
+    return;
+  }
 
-if (d === null) {
-  body.innerHTML = '<div class="msg">Unable to fetch stock data. Check the symbol or try again.</div>';
-  return;
-}
-  const ch=d.price-d.prev,pc=ch/d.prev*100,up=ch>=0;
-  body.innerHTML=`<div class="name" style="max-width:none">${d.name}</div>
-  <div class="price">${fmt(d.price,d.cur)}</div>
-  <div class="chg ${up?'up':'down'}">${up?'▲':'▼'} ${Math.abs(ch).toFixed(2)} (${Math.abs(pc).toFixed(2)}%)</div>
-  <div class="chart">${chart(d.pts,up)}</div>
-  <div class="foot"><span>Low ${fmt(d.lo,d.cur)}</span><span>High ${fmt(d.hi,d.cur)}</span></div>`;
-}
+  if (d === null) {
+    body.innerHTML = '<div class="msg">Unable to fetch stock data. Check the symbol or try again.</div>';
+    return;
+  }
 
-const LOCAL=[['RELIANCE.NS','Reliance Industries'],['JIOFIN.NS','Jio Financial Services'],['TATACAPITAL.NS','Tata Capital'],['TCS.NS','Tata Consultancy Services'],['INFY.NS','Infosys'],['HDFCBANK.NS','HDFC Bank'],['ICICIBANK.NS','ICICI Bank'],['SBIN.NS','State Bank of India'],['TATAMOTORS.NS','Tata Motors'],['TATASTEEL.NS','Tata Steel'],['ITC.NS','ITC'],['WIPRO.NS','Wipro'],['ADANIENT.NS','Adani Enterprises'],['BHARTIARTL.NS','Bharti Airtel'],['^NSEI','Nifty 50'],['^BSESN','BSE Sensex']];
-function lev(a,b){const d=[...Array(b.length+1).keys()];for(let i=1;i<=a.length;i++){let p=d[0];d[0]=i;for(let j=1;j<=b.length;j++){const t=d[j];d[j]=Math.min(d[j]+1,d[j-1]+1,p+(a[i-1]===b[j-1]?0:1));p=t}}return d[b.length]}
-function localSuggest(q){
-  q=q.toLowerCase();
-  return LOCAL.map(([sym,name])=>{
-    const words=(sym.replace(/\..*/,'')+' '+name).toLowerCase().split(/\s+/);
-    const hit=(sym+' '+name).toLowerCase().includes(q);
-    const d=Math.min(...words.map(w=>lev(q,w.slice(0,q.length+1))));
-    return{sym,name,ex:'NSE/BSE',score:hit?0:d};
-  }).filter(x=>x.score<=Math.max(1,Math.floor(q.length/4))).sort((a,b)=>a.score-b.score).slice(0,6);
+  const ch = d.price - d.prev;
+  const pc = ch / d.prev * 100;
+  const up = ch >= 0;
+
+  body.innerHTML = `
+    <div class="name" style="max-width:none">${d.name}</div>
+    <div class="price">${fmt(d.price, d.cur)}</div>
+    <div class="chg ${up ? 'up' : 'down'}">
+      ${up ? '▲' : '▼'} ${Math.abs(ch).toFixed(2)} (${Math.abs(pc).toFixed(2)}%)
+    </div>
+    <div class="chart">${chart(d.pts, up)}</div>
+    <div class="foot">
+      <span>Low ${fmt(d.lo, d.cur)}</span>
+      <span>High ${fmt(d.hi, d.cur)}</span>
+    </div>
+  `;
+
+  const chartBox = body.querySelector('.chart-inner');
+  const svg = chartBox?.querySelector('svg');
+  const tooltip = chartBox?.querySelector('.chart-tooltip');
+  const guide = chartBox?.querySelector('.chart-guide');
+  const dot = chartBox?.querySelector('.chart-dot');
+
+  if (!svg || !tooltip || !guide || !dot) return;
+
+  const W = 300;
+  const H = 100;
+  const prices = d.pts.map(p => p.price);
+  const mn = Math.min(...prices);
+  const mx = Math.max(...prices);
+  const range = mx - mn || 1;
+
+  const showPoint = (event) => {
+    const rect = svg.getBoundingClientRect();
+    if (!rect.width) return;
+
+    const mouseX = event.clientX - rect.left;
+    const chartX = Math.max(0, Math.min(W, mouseX / rect.width * W));
+
+    const index = Math.round(
+      chartX / W * (d.pts.length - 1)
+    );
+
+    const point = d.pts[index];
+
+    const pointX = index / (d.pts.length - 1) * W;
+    const pointY = H - 6 - (point.price - mn) / range * (H - 14);
+
+    guide.setAttribute('x1', pointX);
+    guide.setAttribute('x2', pointX);
+    guide.setAttribute('opacity', '0.8');
+
+    dot.setAttribute('cx', pointX);
+    dot.setAttribute('cy', pointY);
+    dot.setAttribute('opacity', '1');
+
+    const dateTime = new Date(point.time * 1000).toLocaleString('en-IN', {
+      timeZone: 'Asia/Kolkata',
+      day: '2-digit',
+      month: 'short',
+      year: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit',
+      second: '2-digit',
+      hour12: true
+    });
+
+    tooltip.innerHTML = `
+      <strong>${fmt(point.price, d.cur)}</strong>
+      <span>${dateTime} IST</span>
+    `;
+
+    tooltip.hidden = false;
+
+    const tooltipWidth = tooltip.offsetWidth;
+    const left = Math.max(
+      0,
+      Math.min(
+        chartBox.clientWidth - tooltipWidth,
+        mouseX + 10
+      )
+    );
+
+    tooltip.style.left = left + 'px';
+  };
+
+  svg.addEventListener('pointermove', showPoint);
+
+  svg.addEventListener('pointerleave', () => {
+    tooltip.hidden = true;
+    guide.setAttribute('opacity', '0');
+    dot.setAttribute('opacity', '0');
+  });
 }
 async function suggest(q){
   try{
