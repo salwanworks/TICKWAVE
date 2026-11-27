@@ -367,13 +367,15 @@ function paint(i) {
     tooltip.style.left = left + 'px';
   };
 
-  svg.addEventListener('pointermove', showPoint);
+    svg.addEventListener('pointermove', showPoint);
 
-  svg.addEventListener('pointerleave', () => {
-    tooltip.hidden = true;
-    guide.setAttribute('opacity', '0');
-    dot.setAttribute('opacity', '0');
-  });
+    const card = body.closest('.card');
+
+    card.addEventListener('pointerleave', () => {
+      tooltip.hidden = true;
+      guide.setAttribute('opacity', '0');
+      dot.setAttribute('opacity', '0');
+    });
 }
 async function suggest(q){
   try{
