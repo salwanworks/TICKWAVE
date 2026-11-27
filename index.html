@@ -60,27 +60,18 @@ main{flex:1;min-height:0;display:grid;gap:12px}
 </header>
 <main id="grid"></main>
 <script>
-const DEF=['RELIANCE','JIOFIN','TATACAPITAL','^NSEI'], MAX=12, POLL=15000;
-let st; try{st=JSON.parse(localStorage.getItem('tickwave'))}catch(e){}
-st=st&&st.syms?st:{n:4,syms:DEF.slice()};
-while(st.syms.length<MAX)st.syms.push('');
+const MAX=12, POLL=1000;
+
+let st = {
+  n: 4,
+  syms: Array(MAX).fill('')
+};
 const data={}, demoSeries={};
 const save=()=>{try{localStorage.setItem('tickwave',JSON.stringify(st))}catch(e){}};
 const norm=s=>{s=s.trim().toUpperCase();return !s?'':/[.^=]/.test(s)?s:s+'.NS'};
 const fmt=(v,c)=>(c==='INR'||!c?'₹':'')+Number(v).toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2});
 const cols=n=>n<=1?1:n<=2?2:n<=3?3:n<=4?2:n<=6?3:n<=9?(n===9?3:4):4;
 
-function demo(sym){
-  let s=demoSeries[sym];
-  if(!s){let h=0;for(const ch of sym)h=(h*31+ch.charCodeAt(0))>>>0;const base=200+h%2800;
-    s={base,pts:[base],prev:base*(1+((h%7)-3)/200)};
-    for(let i=0;i<60;i++)s.pts.push(s.pts[s.pts.length-1]*(1+(Math.random()-.5)*.004));}
-  s.pts.push(s.pts[s.pts.length-1]*(1+(Math.random()-.5)*.004));
-  if(s.pts.length>80)s.pts.shift();
-  demoSeries[sym]=s;
-  const p=s.pts[s.pts.length-1];
-  return{live:false,price:p,prev:s.prev,name:'Demo data',cur:'INR',hi:Math.max(...s.pts),lo:Math.min(...s.pts),pts:s.pts.slice()};
-}
 
 async function getQuote(sym) {
   const url = '/api/quote?symbol=' + encodeURIComponent(sym);
@@ -92,23 +83,18 @@ async function getQuote(sym) {
       throw new Error(`API returned HTTP ${r.status}`);
     }
 
-    const data = await r.json();
-
-    if (data.chart?.error) {
-      throw new Error(data.chart.error.description || 'Yahoo Finance error');
-    }
-
-    const c = data.chart?.result?.[0];
+    const result = await r.json();
+    const c = result.chart?.result?.[0];
 
     if (!c) {
-      throw new Error('No chart result received from Yahoo Finance');
+      throw new Error('No stock data received');
     }
 
     const m = c.meta;
     const q = c.indicators?.quote?.[0];
 
     if (!m || !q || !Number.isFinite(m.regularMarketPrice)) {
-      throw new Error('Missing price or quote information');
+      throw new Error('Invalid stock data');
     }
 
     const pts = q.close.filter(v => v != null);
@@ -130,7 +116,7 @@ async function getQuote(sym) {
 
   } catch (e) {
     console.error(`[Tickwave] Failed to fetch ${sym}:`, e);
-    return demo(sym);
+    return null;
   }
 }
 
@@ -145,7 +131,15 @@ function chart(pts,up){
 function paint(i){
   const sym=norm(st.syms[i]),body=document.getElementById('b'+i),d=data[sym];
   if(!sym){body.innerHTML='<div class="msg">Type a symbol above, e.g. RELIANCE</div>';return}
-  if(!d){body.innerHTML='<div class="msg">Loading…</div>';return}
+  if (d === undefined) {
+  body.innerHTML = '<div class="msg">Loading stock data…</div>';
+  return;
+}
+
+if (d === null) {
+  body.innerHTML = '<div class="msg">Unable to fetch stock data. Check the symbol or try again.</div>';
+  return;
+}
   const ch=d.price-d.prev,pc=ch/d.prev*100,up=ch>=0;
   body.innerHTML=`<div class="name" style="max-width:none">${d.name}</div>
   <div class="price">${fmt(d.price,d.cur)}</div>
@@ -214,13 +208,37 @@ function build(){
   }
   document.getElementById('count').textContent=n+(n===1?' stock':' stocks');
 }
-async function refresh(){
-  const syms=[...new Set(st.syms.slice(0,st.n).map(norm).filter(Boolean))];
-  await Promise.all(syms.map(async s=>{data[s]=await getQuote(s)}));
-  for(let i=0;i<st.n;i++)paint(i);
-  const live=syms.length&&syms.every(s=>data[s]&&data[s].live);
-  document.getElementById('dot').className='dot'+(live?'':' demo');
-  document.getElementById('status').textContent=live?'Live · updates every 15s':'Demo data · deploy to Vercel for live prices';
+
+async function refresh() {
+  const syms = [
+    ...new Set(
+      st.syms.slice(0, st.n).map(norm).filter(Boolean)
+    )
+  ];
+
+  await Promise.all(
+    syms.map(async s => {
+      data[s] = await getQuote(s);
+    })
+  );
+
+  for (let i = 0; i < st.n; i++) {
+    paint(i);
+  }
+
+  const dot = document.getElementById('dot');
+  const status = document.getElementById('status');
+
+  if (syms.length === 0) {
+    dot.className = 'dot';
+    status.textContent = 'Ready · add a stock';
+  } else if (syms.every(s => data[s]?.live)) {
+    dot.className = 'dot';
+    status.textContent = 'Live · updates every 1s';
+  } else {
+    dot.className = 'dot demo';
+    status.textContent = 'Some stock quotes unavailable';
+  }
 }
 document.getElementById('plus').onclick=()=>{if(st.n<MAX){st.n++;save();build();refresh()}};
 document.getElementById('minus').onclick=()=>{if(st.n>1){st.n--;save();build();refresh()}};
