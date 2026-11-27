@@ -69,7 +69,27 @@ let st = {
 const data={}, demoSeries={};
 const save=()=>{try{localStorage.setItem('tickwave',JSON.stringify(st))}catch(e){}};
 const norm = s => s.trim().toUpperCase();
-const fmt=(v,c)=>(c==='INR'||!c?'₹':'')+Number(v).toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2});
+const fmt = (v, c) => {
+  const symbols = {
+    INR: '₹',
+    USD: '$',
+    EUR: '€',
+    GBP: '£',
+    JPY: '¥',
+    CNY: '¥',
+    CAD: 'C$',
+    AUD: 'A$',
+    SGD: 'S$',
+    CHF: 'CHF '
+  };
+
+  const currencySymbol = symbols[c] || (c ? c + ' ' : '₹');
+
+  return currencySymbol + Number(v).toLocaleString('en-IN', {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2
+  });
+};
 const cols=n=>n<=1?1:n<=2?2:n<=3?3:n<=4?2:n<=6?3:n<=9?(n===9?3:4):4;
 
 
