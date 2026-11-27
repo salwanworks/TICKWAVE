@@ -81,15 +81,59 @@ function demo(sym){
   const p=s.pts[s.pts.length-1];
   return{live:false,price:p,prev:s.prev,name:'Demo data',cur:'INR',hi:Math.max(...s.pts),lo:Math.min(...s.pts),pts:s.pts.slice()};
 }
-async function getQuote(sym){
-  try{
-    const r=await fetch('/api/quote?symbol='+encodeURIComponent(sym));
-    if(!r.ok)throw 0;
-    const c=(await r.json()).chart.result[0],m=c.meta,q=c.indicators.quote[0];
-    const pts=q.close.filter(v=>v!=null);
-    return{live:true,price:m.regularMarketPrice,prev:m.chartPreviousClose,name:m.shortName||m.symbol,cur:m.currency,hi:m.regularMarketDayHigh,lo:m.regularMarketDayLow,pts};
-  }catch(e){return demo(sym)}
+
+async function getQuote(sym) {
+  const url = '/api/quote?symbol=' + encodeURIComponent(sym);
+
+  try {
+    const r = await fetch(url);
+
+    if (!r.ok) {
+      throw new Error(`API returned HTTP ${r.status}`);
+    }
+
+    const data = await r.json();
+
+    if (data.chart?.error) {
+      throw new Error(data.chart.error.description || 'Yahoo Finance error');
+    }
+
+    const c = data.chart?.result?.[0];
+
+    if (!c) {
+      throw new Error('No chart result received from Yahoo Finance');
+    }
+
+    const m = c.meta;
+    const q = c.indicators?.quote?.[0];
+
+    if (!m || !q || !Number.isFinite(m.regularMarketPrice)) {
+      throw new Error('Missing price or quote information');
+    }
+
+    const pts = q.close.filter(v => v != null);
+
+    if (!pts.length) {
+      throw new Error('No price history received');
+    }
+
+    return {
+      live: true,
+      price: m.regularMarketPrice,
+      prev: m.chartPreviousClose,
+      name: m.shortName || m.longName || m.symbol,
+      cur: m.currency,
+      hi: m.regularMarketDayHigh,
+      lo: m.regularMarketDayLow,
+      pts
+    };
+
+  } catch (e) {
+    console.error(`[Tickwave] Failed to fetch ${sym}:`, e);
+    return demo(sym);
+  }
 }
+
 function chart(pts,up){
   if(pts.length<2)return'';
   const W=300,H=100,mn=Math.min(...pts),mx=Math.max(...pts),r=mx-mn||1;
