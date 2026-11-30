@@ -26,7 +26,11 @@
 
 * { box-sizing:border-box; margin:0; }
 
-html,body { min-height:100%; }
+html,body {
+  width:100%;
+  height:100%;
+  margin:0;
+}
 
 body {
   font-family:Manrope,system-ui,sans-serif;
@@ -35,8 +39,11 @@ body {
   padding:14px;
   display:flex;
   flex-direction:column;
-  gap:14px;
-  min-height:100vh;
+  gap:12px;
+  height:100vh;
+  height:100dvh;
+  min-height:0;
+  overflow:hidden;
   font-variant-numeric:tabular-nums;
 }
 
@@ -46,7 +53,10 @@ header {
   justify-content:space-between;
   gap:12px;
   flex-wrap:wrap;
+  flex-shrink:0;
 }
+
+
 
 .brand {
   display:flex;
@@ -111,8 +121,11 @@ button:focus-visible,input:focus-visible {
 main {
   flex:1;
   min-height:0;
+  min-width:0;
   display:grid;
-  gap:12px;
+  gap:10px;
+  overflow:hidden;
+  grid-auto-flow:row;
 }
 
 .card {
@@ -123,7 +136,9 @@ main {
   display:flex;
   flex-direction:column;
   min-width:0;
-  min-height:230px;
+  min-height:0;
+  height:100%;
+  overflow:hidden;
   box-shadow:0 1px 0 var(--mist),0 8px 24px -16px rgba(14,58,99,.25);
 }
 
@@ -239,15 +254,17 @@ main {
 
 .chart {
   flex:1;
-  min-height:65px;
-  margin:8px -4px 2px;
+  min-height:0;
+  min-width:0;
+  margin:6px -4px 2px;
+  overflow:hidden;
 }
 
 .chart-inner {
   position:relative;
   width:100%;
   height:100%;
-  min-height:65px;
+  min-height:0;
 }
 
 .chart-inner svg {
@@ -420,13 +437,39 @@ main {
 }
 
 @media(max-width:700px) {
-  body { height:auto; }
-  main {
-    grid-template-columns:1fr!important;
-    grid-auto-rows:minmax(230px,auto);
+  body {
+    padding:8px;
+    gap:8px;
   }
-  .history-panel { padding:16px; }
-  .history-chart-area { height:260px; }
+
+  header {
+    gap:8px;
+  }
+
+  .brand {
+    font-size:17px;
+  }
+
+  .tools {
+    font-size:12px;
+  }
+
+  .card {
+    padding:8px;
+    border-radius:12px;
+  }
+
+  .price {
+    font-size:clamp(18px,3vw,30px);
+  }
+
+  .history-panel {
+    padding:16px;
+  }
+
+  .history-chart-area {
+    height:260px;
+  }
 }
 </style>
 </head>
@@ -565,10 +608,11 @@ const fmt = (value,currency) => {
 const cols = n =>
   n <= 1 ? 1 :
   n <= 2 ? 2 :
-  n <= 3 ? 3 :
-  n <= 4 ? 2 :
+  n === 3 ? 3 :
+  n === 4 ? 2 :
   n <= 6 ? 3 :
-  n <= 9 ? 3 : 4;
+  n <= 8 ? 4 :
+  n === 9 ? 3 : 4;
 
 async function getQuote(symbol) {
   try {
@@ -937,9 +981,13 @@ function build() {
   const count = st.n;
   const columns = cols(count);
 
-  grid.style.gridTemplateColumns = `repeat(${columns},minmax(0,1fr))`;
-  grid.style.gridTemplateRows =
-    `repeat(${Math.ceil(count/columns)},minmax(230px,1fr))`;
+  const rows = Math.ceil(count / columns);
+
+  grid.style.gridTemplateColumns =
+    `repeat(${columns},minmax(0,1fr))`;
+
+grid.style.gridTemplateRows =
+  `repeat(${rows},minmax(0,1fr))`;
 
   grid.innerHTML = "";
 
