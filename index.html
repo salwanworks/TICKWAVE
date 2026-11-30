@@ -725,16 +725,18 @@ async function getQuote(symbol) {
 }
 
 
-function chart(points, up, currency = "") {
+
+function chart(points, up, currency = "", showAxes = false, period = "1D") {
   if (!points || points.length < 2) return "";
 
   const W = 600;
   const H = 250;
 
-  const LEFT = 72;
-  const RIGHT = 12;
+  // Reserve space for labels only in the expanded chart.
+  const LEFT = showAxes ? 76 : 0;
+  const RIGHT = showAxes ? 12 : 0;
   const TOP = 12;
-  const BOTTOM = 36;
+  const BOTTOM = showAxes ? 38 : 10;
 
   const plotW = W - LEFT - RIGHT;
   const plotH = H - TOP - BOTTOM;
@@ -742,46 +744,73 @@ function chart(points, up, currency = "") {
   const prices = points.map(p => p.price);
   const min = Math.min(...prices);
   const max = Math.max(...prices);
-
   const range = max - min || 1;
 
-  const symbols = {
+  const currencySymbols = {
     INR: "₹", USD: "$", EUR: "€",
     GBP: "£", JPY: "¥", CAD: "C$",
     AUD: "A$", SGD: "S$"
   };
 
-  const currencySymbol = symbols[currency] || "";
+  const currencySymbol = currencySymbols[currency] || "";
 
-  const formatAxisPrice = value => {
-    return currencySymbol + Number(value).toLocaleString("en-IN", {
-      maximumFractionDigits: 2,
-      minimumFractionDigits: 0
+  const formatAxisPrice = value =>
+    currencySymbol + Number(value).toLocaleString("en-IN", {
+      maximumFractionDigits: 2
     });
-  };
 
-  const sameDay = points.length > 1 &&
-    new Date(points[0].time * 1000).toDateString() ===
-    new Date(points[points.length - 1].time * 1000).toDateString();
+  const dateOptions = { timeZone: "Asia/Kolkata" };
 
-  const formatAxisTime = timestamp => {
+  function formatDate(timestamp) {
     const date = new Date(timestamp * 1000);
 
-    if (sameDay) {
-      return date.toLocaleTimeString("en-IN", {
-        timeZone: "Asia/Kolkata",
-        hour: "2-digit",
-        minute: "2-digit",
-        hour12: true
-      });
-    }
+    switch (period) {
+      case "1D":
+        return date.toLocaleTimeString("en-IN", {
+          ...dateOptions,
+          hour: "2-digit",
+          minute: "2-digit",
+          hour12: true
+        });
 
-    return date.toLocaleDateString("en-IN", {
-      timeZone: "Asia/Kolkata",
-      day: "2-digit",
-      month: "short"
-    });
-  };
+      case "5D":
+        return date.toLocaleDateString("en-IN", {
+          ...dateOptions,
+          day: "2-digit",
+          month: "short"
+        });
+
+      case "1M":
+        return date.toLocaleDateString("en-IN", {
+          ...dateOptions,
+          day: "2-digit",
+          month: "short"
+        });
+
+      case "6M":
+      case "YTD":
+      case "1Y":
+        return date.toLocaleDateString("en-IN", {
+          ...dateOptions,
+          month: "short",
+          year: "2-digit"
+        });
+
+      case "5Y":
+      case "MAX":
+        return date.toLocaleDateString("en-IN", {
+          ...dateOptions,
+          year: "numeric"
+        });
+
+      default:
+        return date.toLocaleDateString("en-IN", {
+          ...dateOptions,
+          day: "2-digit",
+          month: "short"
+        });
+    }
+  }
 
   const xy = points.map((p, i) => [
     LEFT + i / (points.length - 1) * plotW,
@@ -795,67 +824,82 @@ function chart(points, up, currency = "") {
   ).join("");
 
   const color = up ? "#2F8FE3" : "#D64545";
+  const gradientId = "gradient" + Math.random().toString(36).slice(2);
 
-  const gradientId =
-    "gradient" + Math.random().toString(36).slice(2);
+  let axes = "";
 
-  let gridLines = "";
+  if (showAxes) {
+    // Y-axis gridlines and price labels.
+    for (let i = 0; i <= 4; i++) {
+      const y = TOP + (plotH / 4) * i;
+      const value = max - (range / 4) * i;
 
-  for (let i = 0; i <= 4; i++) {
-    const y = TOP + (plotH / 4) * i;
-    const value = max - (range / 4) * i;
+      axes += `
+        <line x1="${LEFT}" y1="${y}"
+          x2="${W - RIGHT}" y2="${y}"
+          stroke="#DCE8F2"
+          stroke-width="1"
+          stroke-dasharray="3 4"/>
 
-    gridLines += `
-      <line x1="${LEFT}" y1="${y}"
-        x2="${W - RIGHT}" y2="${y}"
-        stroke="#DCE8F2" stroke-width="1"
-        stroke-dasharray="3 4"/>
+        <text x="${LEFT - 8}" y="${y + 4}"
+          text-anchor="end"
+          fill="#6C8299"
+          font-size="11">
+          ${formatAxisPrice(value)}
+        </text>
+      `;
+    }
 
-      <text x="${LEFT - 8}" y="${y + 4}"
-        text-anchor="end"
-        fill="#6C8299"
-        font-size="11">
-        ${formatAxisPrice(value)}
-      </text>
-    `;
+    // X-axis labels: select up to five evenly spaced timestamps.
+    const labelCount = Math.min(5, points.length);
+    const usedLabels = new Set();
+
+    for (let i = 0; i < labelCount; i++) {
+      const index = Math.round(
+        i * (points.length - 1) / (labelCount - 1)
+      );
+
+      const label = formatDate(points[index].time);
+
+      // Avoid repeating the same month or year.
+      if (usedLabels.has(label)) continue;
+      usedLabels.add(label);
+
+      const x = xy[index][0];
+
+      const anchor =
+        i === 0 ? "start" :
+        i === labelCount - 1 ? "end" :
+        "middle";
+
+      axes += `
+        <text x="${x}" y="${H - 8}"
+          text-anchor="${anchor}"
+          fill="#6C8299"
+          font-size="11">
+          ${label}
+        </text>
+      `;
+    }
   }
-
-  const middleIndex = Math.floor((points.length - 1) / 2);
-
-  const xLabels = [
-    { index: 0, anchor: "start" },
-    { index: middleIndex, anchor: "middle" },
-    { index: points.length - 1, anchor: "end" }
-  ];
-
-  const labels = xLabels.map(item => `
-    <text x="${xy[item.index][0]}"
-      y="${H - 8}"
-      text-anchor="${item.anchor}"
-      fill="#6C8299"
-      font-size="11">
-      ${formatAxisTime(points[item.index].time)}
-    </text>
-  `).join("");
 
   return `
     <div class="chart-inner">
       <svg viewBox="0 0 ${W} ${H}"
-        preserveAspectRatio="none">
+        preserveAspectRatio="none"
+        data-axes="${showAxes}">
 
         <defs>
           <linearGradient id="${gradientId}"
             x1="0" y1="0" x2="0" y2="1">
-
             <stop offset="0"
-              stop-color="${color}" stop-opacity=".25"/>
-
+              stop-color="${color}" stop-opacity=".28"/>
             <stop offset="1"
               stop-color="${color}" stop-opacity="0"/>
           </linearGradient>
         </defs>
 
-        ${gridLines}
+        ${axes}
 
         <path
           d="${line}L${W - RIGHT} ${TOP + plotH}L${LEFT} ${TOP + plotH}Z"
@@ -882,14 +926,13 @@ function chart(points, up, currency = "") {
           stroke="white"
           stroke-width="2"
           opacity="0"/>
-
-        ${labels}
       </svg>
 
       <div class="chart-tooltip" hidden></div>
     </div>
   `;
 }
+
 
 
 function attachChartHover(container, points, currency) {
@@ -903,10 +946,12 @@ function attachChartHover(container, points, currency) {
   const W = 600;
   const H = 250;
 
-  const LEFT = 72;
-  const RIGHT = 12;
+  const showAxes = svg.dataset.axes === "true";
+
+  const LEFT = showAxes ? 76 : 0;
+  const RIGHT = showAxes ? 12 : 0;
   const TOP = 12;
-  const BOTTOM = 36;
+  const BOTTOM = showAxes ? 38 : 10;
 
   const plotW = W - LEFT - RIGHT;
   const plotH = H - TOP - BOTTOM;
@@ -921,7 +966,6 @@ function attachChartHover(container, points, currency) {
     if (!rect.width) return;
 
     const mouseX = event.clientX - rect.left;
-
     const svgX = mouseX / rect.width * W;
 
     const ratio = Math.max(
@@ -933,7 +977,6 @@ function attachChartHover(container, points, currency) {
     const point = points[index];
 
     const x = LEFT + index / (points.length - 1) * plotW;
-
     const y = TOP + plotH -
       ((point.price - min) / range) * plotH;
 
@@ -1174,7 +1217,7 @@ function paint(index) {
     </div>
 
     <div class="chart">
-      ${chart(quote.pts,up,quote.cur)}
+      ${chart(quote.pts,up,quote.cur,false)}
     </div>
 
     <div class="foot">
@@ -1381,7 +1424,7 @@ async function loadHistory(period) {
       `${up?"▲":"▼"} ${Math.abs(change).toFixed(2)} `+
       `(${Math.abs(percentage).toFixed(2)}%) over ${period}`;
 
-    chartArea.innerHTML = chart(points,up,currency);
+    chartArea.innerHTML = chart(points,up,currency,true,period);
 
     const chartContainer = chartArea.querySelector(".chart-inner");
 
