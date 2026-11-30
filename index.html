@@ -466,13 +466,26 @@ main.dense .foot {
   text-align:center;
 }
 
+
 @media(max-width:700px) {
+
+  html, body {
+    height:auto;
+    min-height:100%;
+  }
+
   body {
-    padding:8px;
-    gap:8px;
+    height:auto;
+    min-height:100vh;
+    min-height:100dvh;
+    overflow-x:hidden;
+    overflow-y:auto;
+    padding:10px;
+    gap:10px;
   }
 
   header {
+    flex-shrink:0;
     gap:8px;
   }
 
@@ -482,15 +495,54 @@ main.dense .foot {
 
   .tools {
     font-size:12px;
+    flex-wrap:wrap;
   }
 
-  .card {
-    padding:8px;
-    border-radius:12px;
+  main {
+    flex:0 0 auto;
+    width:100%;
+    min-height:0;
+    height:auto;
+    overflow:visible;
+
+    grid-template-columns:1fr !important;
+    grid-template-rows:none !important;
+    grid-auto-rows:minmax(330px, 65vh);
+    gap:12px;
   }
 
-  .price {
-    font-size:clamp(18px,3vw,30px);
+  main .card {
+    height:100%;
+    min-height:330px;
+    padding:12px;
+  }
+
+  main .price {
+    font-size:30px;
+  }
+
+  main .chart {
+    min-height:150px;
+  }
+
+  main .chart-inner {
+    min-height:150px;
+  }
+
+  main.dense .chart {
+    min-height:150px;
+  }
+
+  main.dense .chart-inner {
+    min-height:150px;
+  }
+
+  main.dense .price {
+    font-size:30px;
+  }
+
+  main.dense .foot {
+    font-size:12px;
   }
 
   .history-panel {
@@ -672,52 +724,166 @@ async function getQuote(symbol) {
   }
 }
 
-function chart(points,up) {
+
+function chart(points, up, currency = "") {
   if (!points || points.length < 2) return "";
 
   const W = 600;
-  const H = 220;
+  const H = 250;
 
-  const prices = points.map(p=>p.price);
+  const LEFT = 72;
+  const RIGHT = 12;
+  const TOP = 12;
+  const BOTTOM = 36;
+
+  const plotW = W - LEFT - RIGHT;
+  const plotH = H - TOP - BOTTOM;
+
+  const prices = points.map(p => p.price);
   const min = Math.min(...prices);
   const max = Math.max(...prices);
-  const range = max-min || 1;
 
-  const xy = points.map((p,i)=>[
-    i/(points.length-1)*W,
-    H-12-(p.price-min)/range*(H-24)
+  const range = max - min || 1;
+
+  const symbols = {
+    INR: "₹", USD: "$", EUR: "€",
+    GBP: "£", JPY: "¥", CAD: "C$",
+    AUD: "A$", SGD: "S$"
+  };
+
+  const currencySymbol = symbols[currency] || "";
+
+  const formatAxisPrice = value => {
+    return currencySymbol + Number(value).toLocaleString("en-IN", {
+      maximumFractionDigits: 2,
+      minimumFractionDigits: 0
+    });
+  };
+
+  const sameDay = points.length > 1 &&
+    new Date(points[0].time * 1000).toDateString() ===
+    new Date(points[points.length - 1].time * 1000).toDateString();
+
+  const formatAxisTime = timestamp => {
+    const date = new Date(timestamp * 1000);
+
+    if (sameDay) {
+      return date.toLocaleTimeString("en-IN", {
+        timeZone: "Asia/Kolkata",
+        hour: "2-digit",
+        minute: "2-digit",
+        hour12: true
+      });
+    }
+
+    return date.toLocaleDateString("en-IN", {
+      timeZone: "Asia/Kolkata",
+      day: "2-digit",
+      month: "short"
+    });
+  };
+
+  const xy = points.map((p, i) => [
+    LEFT + i / (points.length - 1) * plotW,
+    TOP + plotH - ((p.price - min) / range) * plotH
   ]);
 
-  const line = xy.map((p,i)=>
-    (i ? "L" : "M")+p[0].toFixed(1)+" "+p[1].toFixed(1)
+  const line = xy.map((p, i) =>
+    (i ? "L" : "M") +
+    p[0].toFixed(1) + " " +
+    p[1].toFixed(1)
   ).join("");
 
   const color = up ? "#2F8FE3" : "#D64545";
-  const gradientId = "gradient"+Math.random().toString(36).slice(2);
+
+  const gradientId =
+    "gradient" + Math.random().toString(36).slice(2);
+
+  let gridLines = "";
+
+  for (let i = 0; i <= 4; i++) {
+    const y = TOP + (plotH / 4) * i;
+    const value = max - (range / 4) * i;
+
+    gridLines += `
+      <line x1="${LEFT}" y1="${y}"
+        x2="${W - RIGHT}" y2="${y}"
+        stroke="#DCE8F2" stroke-width="1"
+        stroke-dasharray="3 4"/>
+
+      <text x="${LEFT - 8}" y="${y + 4}"
+        text-anchor="end"
+        fill="#6C8299"
+        font-size="11">
+        ${formatAxisPrice(value)}
+      </text>
+    `;
+  }
+
+  const middleIndex = Math.floor((points.length - 1) / 2);
+
+  const xLabels = [
+    { index: 0, anchor: "start" },
+    { index: middleIndex, anchor: "middle" },
+    { index: points.length - 1, anchor: "end" }
+  ];
+
+  const labels = xLabels.map(item => `
+    <text x="${xy[item.index][0]}"
+      y="${H - 8}"
+      text-anchor="${item.anchor}"
+      fill="#6C8299"
+      font-size="11">
+      ${formatAxisTime(points[item.index].time)}
+    </text>
+  `).join("");
 
   return `
     <div class="chart-inner">
-      <svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">
+      <svg viewBox="0 0 ${W} ${H}"
+        preserveAspectRatio="none">
+
         <defs>
-          <linearGradient id="${gradientId}" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" stop-color="${color}" stop-opacity=".28"/>
-            <stop offset="1" stop-color="${color}" stop-opacity="0"/>
+          <linearGradient id="${gradientId}"
+            x1="0" y1="0" x2="0" y2="1">
+
+            <stop offset="0"
+              stop-color="${color}" stop-opacity=".25"/>
+
+            <stop offset="1"
+              stop-color="${color}" stop-opacity="0"/>
           </linearGradient>
         </defs>
 
-        <path d="${line}L${W} ${H}L0 ${H}Z"
+        ${gridLines}
+
+        <path
+          d="${line}L${W - RIGHT} ${TOP + plotH}L${LEFT} ${TOP + plotH}Z"
           fill="url(#${gradientId})"/>
 
-        <path d="${line}" fill="none" stroke="${color}"
-          stroke-width="2.5" vector-effect="non-scaling-stroke"/>
+        <path d="${line}"
+          fill="none"
+          stroke="${color}"
+          stroke-width="2.5"
+          vector-effect="non-scaling-stroke"/>
 
-        <line class="chart-guide" x1="0" y1="0" x2="0" y2="${H}"
-          stroke="${color}" stroke-width="1"
-          stroke-dasharray="5 5" opacity="0"/>
-
-        <circle class="chart-dot" cx="0" cy="0" r="5"
-          fill="${color}" stroke="white" stroke-width="2"
+        <line class="chart-guide"
+          x1="${LEFT}" y1="${TOP}"
+          x2="${LEFT}" y2="${TOP + plotH}"
+          stroke="${color}"
+          stroke-width="1"
+          stroke-dasharray="5 5"
           opacity="0"/>
+
+        <circle class="chart-dot"
+          cx="${LEFT}" cy="${TOP}"
+          r="5"
+          fill="${color}"
+          stroke="white"
+          stroke-width="2"
+          opacity="0"/>
+
+        ${labels}
       </svg>
 
       <div class="chart-tooltip" hidden></div>
@@ -725,7 +891,8 @@ function chart(points,up) {
   `;
 }
 
-function attachChartHover(container,points,currency) {
+
+function attachChartHover(container, points, currency) {
   const svg = container.querySelector("svg");
   const tooltip = container.querySelector(".chart-tooltip");
   const guide = container.querySelector(".chart-guide");
@@ -734,46 +901,64 @@ function attachChartHover(container,points,currency) {
   if (!svg || !tooltip || !guide || !dot || points.length < 2) return;
 
   const W = 600;
-  const H = 220;
+  const H = 250;
 
-  const prices = points.map(p=>p.price);
+  const LEFT = 72;
+  const RIGHT = 12;
+  const TOP = 12;
+  const BOTTOM = 36;
+
+  const plotW = W - LEFT - RIGHT;
+  const plotH = H - TOP - BOTTOM;
+
+  const prices = points.map(p => p.price);
   const min = Math.min(...prices);
   const max = Math.max(...prices);
-  const range = max-min || 1;
+  const range = max - min || 1;
 
   function showPoint(event) {
     const rect = svg.getBoundingClientRect();
     if (!rect.width) return;
 
-    const mouseX = event.clientX-rect.left;
-    const ratio = Math.max(0,Math.min(1,mouseX/rect.width));
+    const mouseX = event.clientX - rect.left;
 
-    const index = Math.round(ratio*(points.length-1));
+    const svgX = mouseX / rect.width * W;
+
+    const ratio = Math.max(
+      0,
+      Math.min(1, (svgX - LEFT) / plotW)
+    );
+
+    const index = Math.round(ratio * (points.length - 1));
     const point = points[index];
 
-    const x = index/(points.length-1)*W;
-    const y = H-12-(point.price-min)/range*(H-24);
+    const x = LEFT + index / (points.length - 1) * plotW;
 
-    guide.setAttribute("x1",x);
-    guide.setAttribute("x2",x);
-    guide.setAttribute("opacity","0.8");
+    const y = TOP + plotH -
+      ((point.price - min) / range) * plotH;
 
-    dot.setAttribute("cx",x);
-    dot.setAttribute("cy",y);
-    dot.setAttribute("opacity","1");
+    guide.setAttribute("x1", x);
+    guide.setAttribute("x2", x);
+    guide.setAttribute("y1", TOP);
+    guide.setAttribute("y2", TOP + plotH);
+    guide.setAttribute("opacity", "0.8");
 
-    const date = new Date(point.time*1000).toLocaleString("en-IN",{
-      timeZone:"Asia/Kolkata",
-      day:"2-digit",
-      month:"short",
-      year:"numeric",
-      hour:"2-digit",
-      minute:"2-digit",
-      hour12:true
+    dot.setAttribute("cx", x);
+    dot.setAttribute("cy", y);
+    dot.setAttribute("opacity", "1");
+
+    const date = new Date(point.time * 1000).toLocaleString("en-IN", {
+      timeZone: "Asia/Kolkata",
+      day: "2-digit",
+      month: "short",
+      year: "numeric",
+      hour: "2-digit",
+      minute: "2-digit",
+      hour12: true
     });
 
     tooltip.innerHTML = `
-      <strong>${fmt(point.price,currency)}</strong>
+      <strong>${fmt(point.price, currency)}</strong>
       <span>${date} IST</span>
     `;
 
@@ -781,18 +966,21 @@ function attachChartHover(container,points,currency) {
 
     const left = Math.max(
       0,
-      Math.min(container.clientWidth-tooltip.offsetWidth,mouseX+12)
+      Math.min(
+        container.clientWidth - tooltip.offsetWidth,
+        mouseX + 12
+      )
     );
 
-    tooltip.style.left = left+"px";
+    tooltip.style.left = left + "px";
   }
 
-  svg.addEventListener("pointermove",showPoint);
+  svg.addEventListener("pointermove", showPoint);
 
-  svg.addEventListener("pointerleave",()=>{
+  svg.addEventListener("pointerleave", () => {
     tooltip.hidden = true;
-    guide.setAttribute("opacity","0");
-    dot.setAttribute("opacity","0");
+    guide.setAttribute("opacity", "0");
+    dot.setAttribute("opacity", "0");
   });
 }
 
@@ -986,7 +1174,7 @@ function paint(index) {
     </div>
 
     <div class="chart">
-      ${chart(quote.pts,up)}
+      ${chart(quote.pts,up,quote.cur)}
     </div>
 
     <div class="foot">
@@ -1193,7 +1381,7 @@ async function loadHistory(period) {
       `${up?"▲":"▼"} ${Math.abs(change).toFixed(2)} `+
       `(${Math.abs(percentage).toFixed(2)}%) over ${period}`;
 
-    chartArea.innerHTML = chart(points,up);
+    chartArea.innerHTML = chart(points,up,currency);
 
     const chartContainer = chartArea.querySelector(".chart-inner");
 
