@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;700;800&display=swap" rel="stylesheet">
-<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Devanagari:wght@400;500;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;500;700;800&display=swap" rel="stylesheet">
 <style>
 :root{--sky:#EAF4FD;--mist:#D3E8F9;--blue:#2F8FE3;--deep:#0E3A63;--ink:#10263B;--muted:#6C8299;--up:#13935B;--down:#D64545;--card:#fff}
 *{box-sizing:border-box;margin:0}
@@ -150,7 +150,7 @@ const save=()=>{try{localStorage.setItem('tickwave',JSON.stringify(st))}catch(e)
 const norm = s => s.trim().toUpperCase();
 const fmt = (v, c) => {
     const symbols = {
-        INR: '₹',
+        INR: '&#8377;',
         USD: '$',
         EUR: '€',
         GBP: '£',
@@ -162,15 +162,15 @@ const fmt = (v, c) => {
         CHF: 'CHF '
     };
 
-    const currencySymbol = symbols[c] || (c ? c + ' ' : '₹');
+    const currencySymbol = symbols[c] || (c ? c + ' ' : '&#8377;');
 
     const formattedValue = Number(v).toLocaleString('en-IN', {
         minimumFractionDigits: 2,
         maximumFractionDigits: 2
     });
 
-    if (currencySymbol === '₹') {
-        return `<span class="currency-symbol">₹</span>${formattedValue}`;
+    if (c === 'INR' || !c) {
+        return `<span class="currency-symbol">&#8377;</span>${formattedValue}`;
     }
 
     return currencySymbol + formattedValue;
