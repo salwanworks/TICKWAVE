@@ -1,15 +1,56 @@
-// Vercel serverless function: stock name/symbol suggestions (typo-tolerant, no API key needed).
+
 export default async function handler(req, res) {
-  const q = String(req.query.q || '').trim().slice(0, 40);
-  if (!q) return res.status(200).json({ quotes: [] });
   try {
-    const url = `https://query1.finance.yahoo.com/v1/finance/search?q=${encodeURIComponent(q)}&quotesCount=8&newsCount=0&listsCount=0`;
-    const r = await fetch(url, { headers: { 'User-Agent': 'Mozilla/5.0' } });
-    if (!r.ok) return res.status(r.status).json({ error: 'Upstream error' });
-    const data = await r.json();
-    res.setHeader('Cache-Control', 's-maxage=60, stale-while-revalidate=120');
-    return res.status(200).json({ quotes: data.quotes || [] });
-  } catch (e) {
-    return res.status(502).json({ error: 'Fetch failed' });
+    const query = String(req.query.q || "").trim();
+
+    if (query.length < 2) {
+      return res.status(200).json({ quotes: [] });
+    }
+
+    const url = new URL(
+      "https://query1.finance.yahoo.com/v1/finance/search"
+    );
+
+    url.searchParams.set("q", query);
+    url.searchParams.set("quotesCount", "10");
+    url.searchParams.set("newsCount", "0");
+
+    const response = await fetch(url, {
+      headers: { "User-Agent": "Mozilla/5.0" }
+    });
+
+    if (!response.ok) {
+      return res.status(response.status).json({
+        error: "Stock search failed"
+      });
+    }
+
+    const data = await response.json();
+
+    const quotes = (data.quotes || [])
+      .filter(item =>
+        item.symbol &&
+        ["EQUITY", "INDEX", "ETF"].includes(item.quoteType)
+      )
+      .map(item => ({
+        symbol: item.symbol,
+        shortname: item.shortname || item.longname || item.symbol,
+        longname: item.longname || "",
+        exchDisp: item.exchDisp || item.exchange || "",
+        quoteType: item.quoteType
+      }));
+
+    return res
+      .setHeader("Cache-Control", "s-maxage=60, stale-while-revalidate=120")
+      .status(200)
+      .json({ quotes });
+
+  } catch (error) {
+    console.error("Search API error:", error);
+
+    return res.status(500).json({
+      error: "Internal server error",
+      quotes: []
+    });
   }
 }

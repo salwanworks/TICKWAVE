@@ -1,7 +1,8 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="utf-8">
+<meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Tickwave · Live stock board</title>
 <link rel="icon" type="image/svg+xml" href="/favicon.svg">
@@ -9,274 +10,643 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;700;800&display=swap" rel="stylesheet">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;500;700;800&display=swap" rel="stylesheet">
+
 <style>
-:root{--sky:#EAF4FD;--mist:#D3E8F9;--blue:#2F8FE3;--deep:#0E3A63;--ink:#10263B;--muted:#6C8299;--up:#13935B;--down:#D64545;--card:#fff}
-*{box-sizing:border-box;margin:0}
-html,body{height:100%}
-body{font-family:Manrope,system-ui,sans-serif;background:var(--sky);color:var(--ink);display:flex;flex-direction:column;padding:14px;gap:14px;font-variant-numeric:tabular-nums}
-header{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
-.brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:22px;color:var(--deep);letter-spacing:-.02em}
-.brand svg{width:34px;height:34px}
-.tools{display:flex;align-items:center;gap:14px;font-size:14px;color:var(--muted)}
-.stepper{display:flex;align-items:center;background:#fff;border-radius:999px;padding:3px;box-shadow:0 1px 0 var(--mist)}
-.stepper button{width:30px;height:30px;border:0;border-radius:50%;background:var(--mist);color:var(--deep);font:700 18px/1 Manrope;cursor:pointer}
-.stepper button:hover{background:var(--blue);color:#fff}
-.stepper b{min-width:64px;text-align:center;color:var(--ink);font-size:14px}
-.badge{display:flex;align-items:center;gap:6px;font-weight:500}
-.dot{width:8px;height:8px;border-radius:50%;background:var(--up)}
-.dot.demo{background:#E0A526}
-button:focus-visible,input:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
-main{flex:1;min-height:0;display:grid;gap:12px}
-.card{background:var(--card);border-radius:18px;padding:14px 16px 10px;display:flex;flex-direction:column;min-height:0;min-width:0;box-shadow:0 1px 0 var(--mist),0 8px 24px -16px rgba(14,58,99,.25)}
-.card{position:relative}
-.card:focus-within{z-index:5}
-.sug{position:absolute;top:46px;left:12px;right:12px;background:#fff;border-radius:12px;box-shadow:0 12px 32px -8px rgba(14,58,99,.35),0 0 0 1px var(--mist);overflow-y:auto;max-height:260px}
-.sug button{display:flex;justify-content:space-between;gap:10px;width:100%;border:0;background:none;padding:9px 12px;text-align:left;font:500 13px Manrope;color:var(--ink);cursor:pointer}
-.sug button.on,.sug button:hover{background:var(--sky)}
-.sug small{color:var(--muted);white-space:nowrap}
-.sug .none{padding:10px 12px;font-size:13px;color:var(--muted)}
-.top{display:flex;justify-content:space-between;align-items:center;gap:8px}
-.sym{width:100%;max-width:240px;border:0;border-radius:8px;background:var(--sky);padding:5px 9px;font:800 14px Manrope;color:var(--deep);text-transform:uppercase}
-.name{font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:55%}
+:root {
+  --sky:#EAF4FD;
+  --mist:#D3E8F9;
+  --blue:#2F8FE3;
+  --deep:#0E3A63;
+  --ink:#10263B;
+  --muted:#6C8299;
+  --up:#13935B;
+  --down:#D64545;
+  --card:#fff;
+}
+
+* { box-sizing:border-box; margin:0; }
+
+html,body { min-height:100%; }
+
+body {
+  font-family:Manrope,system-ui,sans-serif;
+  background:var(--sky);
+  color:var(--ink);
+  padding:14px;
+  display:flex;
+  flex-direction:column;
+  gap:14px;
+  min-height:100vh;
+  font-variant-numeric:tabular-nums;
+}
+
+header {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:12px;
+  flex-wrap:wrap;
+}
+
+.brand {
+  display:flex;
+  align-items:center;
+  gap:10px;
+  font-weight:800;
+  font-size:22px;
+  color:var(--deep);
+}
+
+.brand svg { width:34px;height:34px; }
+
+.tools {
+  display:flex;
+  align-items:center;
+  gap:14px;
+  font-size:14px;
+  color:var(--muted);
+}
+
+.badge { display:flex;align-items:center;gap:6px; }
+
+.dot {
+  width:8px;
+  height:8px;
+  border-radius:50%;
+  background:var(--up);
+}
+
+.dot.warning { background:#E0A526; }
+
+.stepper {
+  display:flex;
+  align-items:center;
+  background:#fff;
+  border-radius:999px;
+  padding:3px;
+}
+
+.stepper button {
+  width:30px;
+  height:30px;
+  border:0;
+  border-radius:50%;
+  background:var(--mist);
+  color:var(--deep);
+  font-size:18px;
+  cursor:pointer;
+}
+
+.stepper b {
+  min-width:64px;
+  text-align:center;
+  font-size:13px;
+}
+
+button:focus-visible,input:focus-visible {
+  outline:2px solid var(--blue);
+  outline-offset:2px;
+}
+
+main {
+  flex:1;
+  min-height:0;
+  display:grid;
+  gap:12px;
+}
+
+.card {
+  position:relative;
+  background:var(--card);
+  border-radius:18px;
+  padding:14px 16px 10px;
+  display:flex;
+  flex-direction:column;
+  min-width:0;
+  min-height:230px;
+  box-shadow:0 1px 0 var(--mist),0 8px 24px -16px rgba(14,58,99,.25);
+}
+
+.top {
+  display:flex;
+  align-items:center;
+  gap:8px;
+}
+
+.sym {
+  flex:1;
+  min-width:0;
+  max-width:calc(100% - 42px);
+  border:0;
+  border-radius:8px;
+  background:var(--sky);
+  padding:7px 9px;
+  font:800 14px Manrope;
+  color:var(--deep);
+  text-transform:uppercase;
+}
+
+.expand-btn {
+  width:32px;
+  height:32px;
+  flex-shrink:0;
+  border:0;
+  border-radius:8px;
+  background:var(--mist);
+  color:var(--deep);
+  cursor:pointer;
+  font-size:18px;
+}
+
+.expand-btn:hover {
+  background:var(--blue);
+  color:white;
+}
+
+.sug {
+  position:absolute;
+  z-index:20;
+  top:52px;
+  left:12px;
+  right:12px;
+  background:white;
+  border-radius:12px;
+  box-shadow:0 12px 32px -8px rgba(14,58,99,.35);
+  overflow-y:auto;
+  max-height:260px;
+}
+
+.sug button {
+  display:flex;
+  justify-content:space-between;
+  gap:10px;
+  width:100%;
+  border:0;
+  background:none;
+  padding:10px 12px;
+  text-align:left;
+  font:500 13px Manrope;
+  color:var(--ink);
+  cursor:pointer;
+}
+
+.sug button:hover,.sug button.on {
+  background:var(--sky);
+}
+
+.sug small { color:var(--muted); }
+
+.sug .none {
+  padding:10px 12px;
+  font-size:13px;
+  color:var(--muted);
+}
+
+.name {
+  font-size:12px;
+  color:var(--muted);
+  margin-top:8px;
+  white-space:nowrap;
+  overflow:hidden;
+  text-overflow:ellipsis;
+}
+
 .price {
-    font-family: Manrope, sans-serif;
-    font-size: clamp(24px, 3.2vw, 38px);
-    font-weight: 800;
-    letter-spacing: -0.02em;
-    margin-top: 8px;
-    line-height: 1.2;
-    display: flex;
-    align-items: baseline;
-    gap: 5px;
+  font-size:clamp(24px,3.2vw,38px);
+  font-weight:800;
+  letter-spacing:-.02em;
+  margin-top:8px;
+  line-height:1.2;
+  display:flex;
+  align-items:baseline;
+  gap:5px;
 }
 
 .currency-symbol {
-    font-family: "Noto Sans Devanagari", sans-serif;
-    font-size: 0.88em;
-    font-weight: 700;
-    letter-spacing: normal;
+  font-family:"Noto Sans Devanagari",sans-serif;
+  font-size:.88em;
+  font-weight:700;
 }
-.chg{font-size:14px;font-weight:700;margin-top:2px}
-.up{color:var(--up)}.down{color:var(--down)}
-.chart{flex:1;min-height:40px;margin:8px -4px 2px}
-.chart svg{width:100%;height:100%;display:block}
+
+.chg {
+  font-size:14px;
+  font-weight:700;
+  margin-top:3px;
+}
+
+.up { color:var(--up); }
+.down { color:var(--down); }
+
+.chart {
+  flex:1;
+  min-height:65px;
+  margin:8px -4px 2px;
+}
 
 .chart-inner {
-  position: relative;
-  width: 100%;
-  height: 100%;
-  min-height: 40px;
+  position:relative;
+  width:100%;
+  height:100%;
+  min-height:65px;
 }
 
 .chart-inner svg {
-  width: 100%;
-  height: 100%;
-  display: block;
-  overflow: visible;
+  width:100%;
+  height:100%;
+  display:block;
+  cursor:crosshair;
 }
 
 .chart-tooltip {
-  position: absolute;
-  top: 4px;
-  left: 8px;
-  z-index: 10;
-  padding: 6px 9px;
-  border-radius: 7px;
-  background: rgba(16, 38, 59, 0.72);
-  color: #fff;
-  font-size: 11px;
-  line-height: 1.5;
-  white-space: nowrap;
-  pointer-events: none;
-  box-shadow: 0 3px 10px rgba(0,0,0,.18);
+  position:absolute;
+  top:4px;
+  left:8px;
+  z-index:10;
+  padding:6px 9px;
+  border-radius:7px;
+  background:rgba(16,38,59,.58);
+  backdrop-filter:blur(3px);
+  color:white;
+  font-size:11px;
+  line-height:1.5;
+  white-space:nowrap;
+  pointer-events:none;
+  box-shadow:0 3px 10px rgba(0,0,0,.15);
 }
 
 .chart-tooltip strong {
-  display: block;
-  font-size: 13px;
+  display:block;
+  font-size:13px;
 }
 
-.chart-tooltip span {
-  color: #D3E8F9;
+.chart-tooltip span { color:#D3E8F9; }
+
+.chart-tooltip[hidden] { display:none; }
+
+.foot {
+  display:flex;
+  justify-content:space-between;
+  font-size:12px;
+  color:var(--muted);
 }
 
-.chart-inner svg {
-  cursor: crosshair;
+.msg {
+  flex:1;
+  display:grid;
+  place-items:center;
+  color:var(--muted);
+  font-size:14px;
+  text-align:center;
 }
-.foot{display:flex;justify-content:space-between;font-size:12px;color:var(--muted)}
-.msg{flex:1;display:grid;place-items:center;color:var(--muted);font-size:14px;text-align:center}
-@media(max-width:700px){main{grid-template-columns:1fr!important;grid-auto-rows:minmax(230px,auto)}body{height:auto}}
+
+/* Historical chart popup */
+
+.history-modal {
+  position:fixed;
+  inset:0;
+  z-index:1000;
+  background:rgba(8,28,47,.55);
+  display:none;
+  align-items:center;
+  justify-content:center;
+  padding:18px;
+}
+
+.history-modal.open { display:flex; }
+
+.history-panel {
+  width:min(100%,1000px);
+  max-height:92vh;
+  overflow-y:auto;
+  background:white;
+  border-radius:20px;
+  padding:22px;
+  box-shadow:0 20px 70px rgba(0,0,0,.25);
+}
+
+.history-header {
+  display:flex;
+  align-items:flex-start;
+  justify-content:space-between;
+  gap:12px;
+}
+
+.history-heading {
+  min-width:0;
+}
+
+.history-heading h2 {
+  font-size:21px;
+  color:var(--deep);
+  overflow-wrap:anywhere;
+}
+
+.history-heading p {
+  color:var(--muted);
+  font-size:13px;
+  margin-top:4px;
+}
+
+.history-close {
+  border:0;
+  background:var(--sky);
+  color:var(--deep);
+  border-radius:9px;
+  width:36px;
+  height:36px;
+  font-size:22px;
+  cursor:pointer;
+  flex-shrink:0;
+}
+
+.history-price {
+  margin-top:20px;
+  font-size:clamp(26px,4vw,42px);
+  font-weight:800;
+}
+
+.history-change {
+  font-size:14px;
+  font-weight:700;
+  margin-top:4px;
+}
+
+.history-chart-area {
+  position:relative;
+  height:340px;
+  margin-top:18px;
+  border-radius:12px;
+  background:#F8FBFE;
+  overflow:hidden;
+}
+
+.history-chart-area .chart-inner {
+  height:100%;
+}
+
+.history-chart-area svg {
+  width:100%;
+  height:100%;
+}
+
+.history-periods {
+  display:flex;
+  flex-wrap:wrap;
+  gap:8px;
+  margin-top:18px;
+}
+
+.period-btn {
+  border:0;
+  border-radius:8px;
+  padding:9px 15px;
+  background:var(--sky);
+  color:var(--deep);
+  font:700 13px Manrope;
+  cursor:pointer;
+}
+
+.period-btn.active,
+.period-btn:hover {
+  background:var(--blue);
+  color:white;
+}
+
+.history-message {
+  color:var(--muted);
+  font-size:14px;
+  padding:20px;
+  text-align:center;
+}
+
+@media(max-width:700px) {
+  body { height:auto; }
+  main {
+    grid-template-columns:1fr!important;
+    grid-auto-rows:minmax(230px,auto);
+  }
+  .history-panel { padding:16px; }
+  .history-chart-area { height:260px; }
+}
 </style>
 </head>
+
 <body>
+
 <header>
   <div class="brand">
-    <svg viewBox="0 0 34 34" aria-hidden="true"><rect width="34" height="34" rx="10" fill="#2F8FE3"/><path d="M5 22c4 0 4-9 8-9s4 12 8 12 4-10 8-10" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    <svg viewBox="0 0 34 34" aria-hidden="true">
+      <rect width="34" height="34" rx="10" fill="#2F8FE3"/>
+      <path d="M5 22c4 0 4-9 8-9s4 12 8 12 4-10 8-10"
+        fill="none" stroke="#fff" stroke-width="3"
+        stroke-linecap="round" stroke-linejoin="round"/>
+    </svg>
     Tickwave By Aaditya Salwan
   </div>
+
   <div class="tools">
-    <span class="badge"><i class="dot" id="dot"></i><span id="status">Connecting…</span></span>
-    <div class="stepper"><button id="minus" aria-label="Fewer stocks">−</button><b id="count"></b><button id="plus" aria-label="More stocks">+</button></div>
+    <span class="badge">
+      <i class="dot" id="dot"></i>
+      <span id="status">Connecting…</span>
+    </span>
+
+    <div class="stepper">
+      <button id="minus" aria-label="Fewer stocks">−</button>
+      <b id="count"></b>
+      <button id="plus" aria-label="More stocks">+</button>
+    </div>
   </div>
 </header>
-<main id="grid"></main>
-<script>
-const MAX=12, POLL=1000;
 
+<main id="grid"></main>
+
+<!-- Historical chart popup -->
+
+<div class="history-modal" id="historyModal">
+  <section class="history-panel">
+    <div class="history-header">
+      <div class="history-heading">
+        <h2 id="historyTitle">Stock history</h2>
+        <p id="historySymbol"></p>
+      </div>
+      <button class="history-close" id="historyClose" aria-label="Close">×</button>
+    </div>
+
+    <div class="history-price" id="historyPrice">—</div>
+    <div class="history-change" id="historyChange"></div>
+
+    <div class="history-chart-area" id="historyChart">
+      <div class="history-message">Select a period to load historical data.</div>
+    </div>
+
+    <div class="history-periods" id="historyPeriods">
+      <button class="period-btn active" data-period="1D">1D</button>
+      <button class="period-btn" data-period="5D">5D</button>
+      <button class="period-btn" data-period="1M">1M</button>
+      <button class="period-btn" data-period="6M">6M</button>
+      <button class="period-btn" data-period="YTD">YTD</button>
+      <button class="period-btn" data-period="1Y">1Y</button>
+      <button class="period-btn" data-period="5Y">5Y</button>
+      <button class="period-btn" data-period="MAX">MAX</button>
+    </div>
+  </section>
+</div>
+
+<script>
+const MAX = 12;
+const POLL = 1000;
+
+const PERIODS = ["1D","5D","1M","6M","YTD","1Y","5Y","MAX"];
 
 let st;
 
 try {
-  st = JSON.parse(localStorage.getItem('tickwave'));
-} catch (e) {
+  st = JSON.parse(localStorage.getItem("tickwave"));
+} catch {
   st = null;
 }
 
 if (!st || !Array.isArray(st.syms)) {
-  st = {
-    n: 4,
-    syms: Array(MAX).fill('')
-  };
+  st = { n:4, syms:Array(MAX).fill("") };
 }
 
-st.n = Math.min(MAX, Math.max(1, Number(st.n) || 4));
+st.n = Math.min(MAX,Math.max(1,Number(st.n)||4));
 
 st.syms = Array.from(
-  { length: MAX },
-  (_, i) => typeof st.syms[i] === 'string' ? st.syms[i] : ''
+  {length:MAX},
+  (_,i) => typeof st.syms[i] === "string" ? st.syms[i] : ""
 );
-const data={}, demoSeries={};
-const save=()=>{try{localStorage.setItem('tickwave',JSON.stringify(st))}catch(e){}};
-const norm = s => s.trim().toUpperCase();
-const fmt = (v, c) => {
-    const symbols = {
-        INR: '&#8377;',
-        USD: '$',
-        EUR: '€',
-        GBP: '£',
-        JPY: '¥',
-        CNY: '¥',
-        CAD: 'C$',
-        AUD: 'A$',
-        SGD: 'S$',
-        CHF: 'CHF '
-    };
 
-    const currencySymbol = symbols[c] || (c ? c + ' ' : '&#8377;');
+const data = {};
+let historySymbol = "";
+let historyPeriod = "1D";
+let historyRequestId = 0;
 
-    const formattedValue = Number(v).toLocaleString('en-IN', {
-        minimumFractionDigits: 2,
-        maximumFractionDigits: 2
-    });
-
-    if (c === 'INR' || !c) {
-        return `<span class="currency-symbol">&#8377;</span>${formattedValue}`;
-    }
-
-    return currencySymbol + formattedValue;
-};
-const cols=n=>n<=1?1:n<=2?2:n<=3?3:n<=4?2:n<=6?3:n<=9?(n===9?3:4):4;
-
-
-async function getQuote(sym) {
-  const url = '/api/quote?symbol=' + encodeURIComponent(sym);
-
+const save = () => {
   try {
-    const r = await fetch(url);
+    localStorage.setItem("tickwave",JSON.stringify(st));
+  } catch (e) {
+    console.warn("Unable to save dashboard settings",e);
+  }
+};
 
-    if (!r.ok) {
-      throw new Error(`API returned HTTP ${r.status}`);
-    }
+const norm = s => String(s || "").trim().toUpperCase();
 
-    const result = await r.json();
-    const c = result.chart?.result?.[0];
+const fmt = (value,currency) => {
+  if (!Number.isFinite(Number(value))) return "—";
 
-    if (!c) {
-      throw new Error('No stock data received');
-    }
+  const symbols = {
+    INR:"₹",
+    USD:"$",
+    EUR:"€",
+    GBP:"£",
+    JPY:"¥",
+    CNY:"¥",
+    CAD:"C$",
+    AUD:"A$",
+    SGD:"S$",
+    CHF:"CHF "
+  };
 
-    const m = c.meta;
-    const q = c.indicators?.quote?.[0];
+  const symbol = symbols[currency] || (currency ? currency+" " : "");
 
-    if (!m || !q || !Number.isFinite(m.regularMarketPrice)) {
-      throw new Error('Invalid stock data');
-    }
+  const formatted = Number(value).toLocaleString("en-IN",{
+    minimumFractionDigits:2,
+    maximumFractionDigits:2
+  });
 
-    const timestamps = c.timestamp || [];
+  if (currency === "INR" || !currency) {
+    return `<span class="currency-symbol">₹</span>${formatted}`;
+  }
 
-    const pts = timestamps
-      .map((time, i) => ({
-        time,
-        price: q.close[i]
-      }))
-      .filter(point => point.price != null);
+  return symbol + formatted;
+};
 
-    if (!pts.length) {
-      throw new Error('No price history received');
+const cols = n =>
+  n <= 1 ? 1 :
+  n <= 2 ? 2 :
+  n <= 3 ? 3 :
+  n <= 4 ? 2 :
+  n <= 6 ? 3 :
+  n <= 9 ? 3 : 4;
+
+async function getQuote(symbol) {
+  try {
+    const response = await fetch(
+      "/api/quote?symbol="+encodeURIComponent(symbol)+"&period=1D"
+    );
+
+    if (!response.ok) throw new Error("HTTP "+response.status);
+
+    const result = await response.json();
+
+    if (!result.points?.length || !Number.isFinite(result.price)) {
+      throw new Error(result.error || "Invalid quote data");
     }
 
     return {
-      live: true,
-      price: m.regularMarketPrice,
-      prev: m.chartPreviousClose,
-      name: m.shortName || m.longName || m.symbol,
-      cur: m.currency,
-      hi: m.regularMarketDayHigh,
-      lo: m.regularMarketDayLow,
-      pts
+      live:true,
+      symbol:result.symbol,
+      name:result.name,
+      price:result.price,
+      prev:result.previousClose,
+      cur:result.currency,
+      hi:result.dayHigh,
+      lo:result.dayLow,
+      pts:result.points
     };
 
-  } catch (e) {
-    console.error(`[Tickwave] Failed to fetch ${sym}:`, e);
+  } catch (error) {
+    console.error("Quote error:",symbol,error);
     return null;
   }
 }
 
+function chart(points,up) {
+  if (!points || points.length < 2) return "";
 
-function chart(pts, up) {
-  if (pts.length < 2) return '';
+  const W = 600;
+  const H = 220;
 
-  const W = 300, H = 100;
-  const prices = pts.map(p => p.price);
-  const mn = Math.min(...prices);
-  const mx = Math.max(...prices);
-  const r = mx - mn || 1;
+  const prices = points.map(p=>p.price);
+  const min = Math.min(...prices);
+  const max = Math.max(...prices);
+  const range = max-min || 1;
 
-  const xy = pts.map((p, i) => [
-    i / (pts.length - 1) * W,
-    H - 6 - (p.price - mn) / r * (H - 14)
+  const xy = points.map((p,i)=>[
+    i/(points.length-1)*W,
+    H-12-(p.price-min)/range*(H-24)
   ]);
 
-  const line = xy.map((p, i) =>
-    (i ? 'L' : 'M') + p[0].toFixed(1) + ' ' + p[1].toFixed(1)
-  ).join('');
+  const line = xy.map((p,i)=>
+    (i ? "L" : "M")+p[0].toFixed(1)+" "+p[1].toFixed(1)
+  ).join("");
 
-  const col = up ? '#2F8FE3' : '#D64545';
-  const id = 'g' + Math.random().toString(36).slice(2, 7);
+  const color = up ? "#2F8FE3" : "#D64545";
+  const gradientId = "gradient"+Math.random().toString(36).slice(2);
 
   return `
     <div class="chart-inner">
       <svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">
         <defs>
-          <linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" stop-color="${col}" stop-opacity=".28"/>
-            <stop offset="1" stop-color="${col}" stop-opacity="0"/>
+          <linearGradient id="${gradientId}" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="${color}" stop-opacity=".28"/>
+            <stop offset="1" stop-color="${color}" stop-opacity="0"/>
           </linearGradient>
         </defs>
 
         <path d="${line}L${W} ${H}L0 ${H}Z"
-          fill="url(#${id})"/>
+          fill="url(#${gradientId})"/>
 
-        <path d="${line}" fill="none" stroke="${col}"
-          stroke-width="2.2" stroke-linejoin="round"
-          vector-effect="non-scaling-stroke"/>
+        <path d="${line}" fill="none" stroke="${color}"
+          stroke-width="2.5" vector-effect="non-scaling-stroke"/>
 
         <line class="chart-guide" x1="0" y1="0" x2="0" y2="${H}"
-          stroke="${col}" stroke-width="1"
-          stroke-dasharray="3 3" opacity="0"/>
+          stroke="${color}" stroke-width="1"
+          stroke-dasharray="5 5" opacity="0"/>
 
-        <circle class="chart-dot" cx="0" cy="0" r="4"
-          fill="${col}" stroke="#fff" stroke-width="2"
+        <circle class="chart-dot" cx="0" cy="0" r="5"
+          fill="${color}" stroke="white" stroke-width="2"
           opacity="0"/>
       </svg>
 
@@ -285,206 +655,525 @@ function chart(pts, up) {
   `;
 }
 
-function paint(i) {
-  const sym = norm(st.syms[i]);
-  const body = document.getElementById('b' + i);
-  const d = data[sym];
+function attachChartHover(container,points,currency) {
+  const svg = container.querySelector("svg");
+  const tooltip = container.querySelector(".chart-tooltip");
+  const guide = container.querySelector(".chart-guide");
+  const dot = container.querySelector(".chart-dot");
 
-  if (!sym) {
-    body.innerHTML = '<div class="msg">Type a symbol above, e.g. RELIANCE</div>';
-    return;
-  }
+  if (!svg || !tooltip || !guide || !dot || points.length < 2) return;
 
-  if (d === undefined) {
-    body.innerHTML = '<div class="msg">Loading stock data…</div>';
-    return;
-  }
+  const W = 600;
+  const H = 220;
 
-  if (d === null) {
-    body.innerHTML = '<div class="msg">Unable to fetch stock data. Check the symbol or try again.</div>';
-    return;
-  }
+  const prices = points.map(p=>p.price);
+  const min = Math.min(...prices);
+  const max = Math.max(...prices);
+  const range = max-min || 1;
 
-  const ch = d.price - d.prev;
-  const pc = ch / d.prev * 100;
-  const up = ch >= 0;
-
-  body.innerHTML = `
-    <div class="name" style="max-width:none">${d.name}</div>
-    <div class="price">${fmt(d.price, d.cur)}</div>
-    <div class="chg ${up ? 'up' : 'down'}">
-      ${up ? '▲' : '▼'} ${Math.abs(ch).toFixed(2)} (${Math.abs(pc).toFixed(2)}%)
-    </div>
-    <div class="chart">${chart(d.pts, up)}</div>
-    <div class="foot">
-      <span>Low ${fmt(d.lo, d.cur)}</span>
-      <span>High ${fmt(d.hi, d.cur)}</span>
-    </div>
-  `;
-
-  const chartBox = body.querySelector('.chart-inner');
-  const svg = chartBox?.querySelector('svg');
-  const tooltip = chartBox?.querySelector('.chart-tooltip');
-  const guide = chartBox?.querySelector('.chart-guide');
-  const dot = chartBox?.querySelector('.chart-dot');
-
-  if (!svg || !tooltip || !guide || !dot) return;
-
-  const W = 300;
-  const H = 100;
-  const prices = d.pts.map(p => p.price);
-  const mn = Math.min(...prices);
-  const mx = Math.max(...prices);
-  const range = mx - mn || 1;
-
-  const showPoint = (event) => {
+  function showPoint(event) {
     const rect = svg.getBoundingClientRect();
     if (!rect.width) return;
 
-    const mouseX = event.clientX - rect.left;
-    const chartX = Math.max(0, Math.min(W, mouseX / rect.width * W));
+    const mouseX = event.clientX-rect.left;
+    const ratio = Math.max(0,Math.min(1,mouseX/rect.width));
 
-    const index = Math.round(
-      chartX / W * (d.pts.length - 1)
-    );
+    const index = Math.round(ratio*(points.length-1));
+    const point = points[index];
 
-    const point = d.pts[index];
+    const x = index/(points.length-1)*W;
+    const y = H-12-(point.price-min)/range*(H-24);
 
-    const pointX = index / (d.pts.length - 1) * W;
-    const pointY = H - 6 - (point.price - mn) / range * (H - 14);
+    guide.setAttribute("x1",x);
+    guide.setAttribute("x2",x);
+    guide.setAttribute("opacity","0.8");
 
-    guide.setAttribute('x1', pointX);
-    guide.setAttribute('x2', pointX);
-    guide.setAttribute('opacity', '0.8');
+    dot.setAttribute("cx",x);
+    dot.setAttribute("cy",y);
+    dot.setAttribute("opacity","1");
 
-    dot.setAttribute('cx', pointX);
-    dot.setAttribute('cy', pointY);
-    dot.setAttribute('opacity', '1');
-
-    const dateTime = new Date(point.time * 1000).toLocaleString('en-IN', {
-      timeZone: 'Asia/Kolkata',
-      day: '2-digit',
-      month: 'short',
-      year: 'numeric',
-      hour: '2-digit',
-      minute: '2-digit',
-      second: '2-digit',
-      hour12: true
+    const date = new Date(point.time*1000).toLocaleString("en-IN",{
+      timeZone:"Asia/Kolkata",
+      day:"2-digit",
+      month:"short",
+      year:"numeric",
+      hour:"2-digit",
+      minute:"2-digit",
+      hour12:true
     });
 
     tooltip.innerHTML = `
-      <strong>${fmt(point.price, d.cur)}</strong>
-      <span>${dateTime} IST</span>
+      <strong>${fmt(point.price,currency)}</strong>
+      <span>${date} IST</span>
     `;
 
     tooltip.hidden = false;
 
-    const tooltipWidth = tooltip.offsetWidth;
     const left = Math.max(
       0,
-      Math.min(
-        chartBox.clientWidth - tooltipWidth,
-        mouseX + 10
-      )
+      Math.min(container.clientWidth-tooltip.offsetWidth,mouseX+12)
     );
 
-    tooltip.style.left = left + 'px';
-  };
-
-    svg.addEventListener('pointermove', showPoint);
-
-    const card = body.closest('.card');
-
-    card.addEventListener('pointerleave', () => {
-      tooltip.hidden = true;
-      guide.setAttribute('opacity', '0');
-      dot.setAttribute('opacity', '0');
-    });
-}
-async function suggest(q){
-  try{
-    const r=await fetch('/api/search?q='+encodeURIComponent(q));
-    if(!r.ok)throw 0;
-    const list=(await r.json()).quotes.filter(x=>x.symbol&&['EQUITY','INDEX','ETF'].includes(x.quoteType))
-      .map(x=>({sym:x.symbol,name:x.shortname||x.longname||'',ex:x.exchDisp||''}));
-    const rank=x=>/\.(NS|BO)$/.test(x.sym)||x.sym[0]==='^'?0:1;
-    list.sort((a,b)=>rank(a)-rank(b));
-    return list.length?list.slice(0,6):localSuggest(q);
-  }catch(e){return localSuggest(q)}
-}
-function wire(el,i){
-  const inp=el.querySelector('input'),box=el.querySelector('.sug');
-  let items=[],on=-1,timer,seq=0;
-  const close=()=>{box.hidden=true;items=[];on=-1};
-  const pick=x=>{inp.value=x.sym;st.syms[i]=x.sym;save();close();paint(i);refresh()};
-  const show=()=>{
-    box.innerHTML=items.length?items.map((x,k)=>`<button type="button" data-k="${k}" class="${k===on?'on':''}"><span><b>${x.sym}</b> ${x.name}</span><small>${x.ex}</small></button>`).join(''):'<div class="none">No match. Check the spelling.</div>';
-    box.hidden=false;
-  };
-  inp.addEventListener('input',()=>{
-    clearTimeout(timer);const q=inp.value.trim();
-    if(q.length<2){close();return}
-    timer=setTimeout(async()=>{const my=++seq;const r=await suggest(q);if(my!==seq)return;items=r;on=-1;show()},250);
-  });
-  inp.addEventListener('keydown',e=>{
-    if(box.hidden)return;
-    if(e.key==='ArrowDown'){on=Math.min(on+1,items.length-1);show();e.preventDefault()}
-    else if(e.key==='ArrowUp'){on=Math.max(on-1,0);show();e.preventDefault()}
-    else if(e.key==='Enter'&&items.length){pick(items[on>=0?on:0]);e.preventDefault()}
-    else if(e.key==='Escape')close();
-  });
-  box.addEventListener('mousedown',e=>{const b=e.target.closest('button');if(b){e.preventDefault();pick(items[+b.dataset.k])}});
-  inp.addEventListener('blur',()=>{seq++;setTimeout(close,100)});
-  inp.addEventListener('change',()=>{if(!box.hidden&&items.length)return;st.syms[i]=inp.value.trim();save();paint(i);refresh()});
-}
-function build(){
-  const g=document.getElementById('grid'),n=st.n,c=cols(n);
-  g.style.gridTemplateColumns=`repeat(${c},1fr)`;
-  g.style.gridTemplateRows=`repeat(${Math.ceil(n/c)},1fr)`;
-  g.innerHTML='';
-  for(let i=0;i<n;i++){
-    const el=document.createElement('section');el.className='card';
-    el.innerHTML=`<div class="top"><input class="sym" value="${st.syms[i]}" placeholder="Search stock or symbol" aria-label="Search stock or symbol" maxlength="30" spellcheck="false" autocomplete="off"></div><div class="sug" hidden></div><div id="b${i}" style="display:flex;flex-direction:column;flex:1;min-height:0"></div>`;
-    wire(el,i);
-    g.appendChild(el);paint(i);
+    tooltip.style.left = left+"px";
   }
-  document.getElementById('count').textContent=n+(n===1?' stock':' stocks');
+
+  svg.addEventListener("pointermove",showPoint);
+
+  svg.addEventListener("pointerleave",()=>{
+    tooltip.hidden = true;
+    guide.setAttribute("opacity","0");
+    dot.setAttribute("opacity","0");
+  });
 }
 
-async function refresh() {
-  const syms = [
-    ...new Set(
-      st.syms.slice(0, st.n).map(norm).filter(Boolean)
-    )
-  ];
+async function suggest(query) {
+  try {
+    const response = await fetch(
+      "/api/search?q="+encodeURIComponent(query)
+    );
 
-  await Promise.all(
-    syms.map(async s => {
-      data[s] = await getQuote(s);
-    })
-  );
+    if (!response.ok) throw new Error("Search failed");
 
-  for (let i = 0; i < st.n; i++) {
+    const result = await response.json();
+
+    const items = (result.quotes || []).map(x=>({
+      sym:x.symbol,
+      name:x.shortname || x.longname || "",
+      ex:x.exchDisp || ""
+    }));
+
+    const rank = item =>
+      /\.(NS|BO)$/.test(item.sym) || item.sym.startsWith("^") ? 0 : 1;
+
+    items.sort((a,b)=>rank(a)-rank(b));
+
+    return items.slice(0,7);
+
+  } catch (error) {
+    console.error("Search error:",error);
+    return [];
+  }
+}
+
+function wire(card,index) {
+  const input = card.querySelector(".sym");
+  const box = card.querySelector(".sug");
+
+  let items = [];
+  let selected = -1;
+  let timer;
+  let requestNumber = 0;
+
+  function closeSuggestions() {
+    box.hidden = true;
+    items = [];
+    selected = -1;
+  }
+
+  function choose(item) {
+    if (!item) return;
+
+    input.value = item.sym;
+    st.syms[index] = item.sym;
+    save();
+    closeSuggestions();
+    refresh();
+  }
+
+  function showSuggestions() {
+    box.innerHTML = items.length
+      ? items.map((item,i)=>`
+        <button type="button" data-index="${i}"
+          class="${i===selected?"on":""}">
+          <span><b>${item.sym}</b> ${item.name}</span>
+          <small>${item.ex}</small>
+        </button>
+      `).join("")
+      : '<div class="none">No matching stocks found.</div>';
+
+    box.hidden = false;
+  }
+
+  input.addEventListener("input",()=>{
+    clearTimeout(timer);
+
+    const query = input.value.trim();
+
+    if (query.length < 2) {
+      closeSuggestions();
+      return;
+    }
+
+    timer = setTimeout(async()=>{
+      const currentRequest = ++requestNumber;
+      const results = await suggest(query);
+
+      if (currentRequest !== requestNumber) return;
+
+      items = results;
+      selected = -1;
+      showSuggestions();
+    },250);
+  });
+
+  input.addEventListener("keydown",event=>{
+    if (event.key === "Escape") {
+      closeSuggestions();
+      return;
+    }
+
+    if (box.hidden) {
+      if (event.key === "Enter") {
+        st.syms[index] = input.value.trim();
+        save();
+        refresh();
+      }
+      return;
+    }
+
+    if (event.key === "ArrowDown") {
+      selected = Math.min(selected+1,items.length-1);
+      showSuggestions();
+      event.preventDefault();
+    }
+
+    if (event.key === "ArrowUp") {
+      selected = Math.max(selected-1,0);
+      showSuggestions();
+      event.preventDefault();
+    }
+
+    if (event.key === "Enter") {
+      choose(items[selected >= 0 ? selected : 0]);
+      event.preventDefault();
+    }
+  });
+
+  box.addEventListener("mousedown",event=>{
+    const button = event.target.closest("button");
+    if (!button) return;
+
+    event.preventDefault();
+    choose(items[Number(button.dataset.index)]);
+  });
+
+  input.addEventListener("blur",()=>{
+    requestNumber++;
+    setTimeout(closeSuggestions,120);
+  });
+
+  input.addEventListener("change",()=>{
+    st.syms[index] = input.value.trim();
+    save();
+    refresh();
+  });
+}
+
+function paint(index) {
+  const symbol = norm(st.syms[index]);
+  const body = document.getElementById("body"+index);
+
+  if (!body) return;
+
+  if (!symbol) {
+    body.innerHTML =
+      '<div class="msg">Search for a stock symbol above</div>';
+    return;
+  }
+
+  const quote = data[symbol];
+
+  if (quote === undefined) {
+    body.innerHTML = '<div class="msg">Loading stock data…</div>';
+    return;
+  }
+
+  if (quote === null) {
+    body.innerHTML =
+      '<div class="msg">Unable to fetch stock data. Check the symbol.</div>';
+    return;
+  }
+
+  const change = Number.isFinite(quote.prev)
+    ? quote.price-quote.prev
+    : 0;
+
+  const percentage = quote.prev
+    ? change/quote.prev*100
+    : 0;
+
+  const up = change >= 0;
+
+  body.innerHTML = `
+    <div class="name">${quote.name || symbol}</div>
+
+    <div class="price">${fmt(quote.price,quote.cur)}</div>
+
+    <div class="chg ${up?"up":"down"}">
+      ${up?"▲":"▼"}
+      ${Math.abs(change).toFixed(2)}
+      (${Math.abs(percentage).toFixed(2)}%)
+    </div>
+
+    <div class="chart">
+      ${chart(quote.pts,up)}
+    </div>
+
+    <div class="foot">
+      <span>Low ${fmt(quote.lo,quote.cur)}</span>
+      <span>High ${fmt(quote.hi,quote.cur)}</span>
+    </div>
+  `;
+
+  const chartContainer = body.querySelector(".chart-inner");
+
+  if (chartContainer) {
+    attachChartHover(chartContainer,quote.pts,quote.cur);
+  }
+}
+
+function build() {
+  const grid = document.getElementById("grid");
+  const count = st.n;
+  const columns = cols(count);
+
+  grid.style.gridTemplateColumns = `repeat(${columns},minmax(0,1fr))`;
+  grid.style.gridTemplateRows =
+    `repeat(${Math.ceil(count/columns)},minmax(230px,1fr))`;
+
+  grid.innerHTML = "";
+
+  for (let i=0;i<count;i++) {
+    const card = document.createElement("section");
+    card.className = "card";
+
+    card.innerHTML = `
+      <div class="top">
+        <input
+          class="sym"
+          value="${escapeAttribute(st.syms[i])}"
+          placeholder="Search stock or symbol"
+          aria-label="Search stock or symbol"
+          maxlength="30"
+          autocomplete="off"
+          spellcheck="false"
+        >
+
+        <button class="expand-btn" type="button"
+          aria-label="Expand historical chart"
+          title="View historical chart">⤢</button>
+      </div>
+
+      <div class="sug" hidden></div>
+
+      <div id="body${i}"
+        style="display:flex;flex-direction:column;flex:1;min-height:0">
+      </div>
+    `;
+
+    wire(card,i);
+
+    card.querySelector(".expand-btn").addEventListener("click",()=>{
+      const symbol = norm(st.syms[i]);
+
+      if (!symbol) {
+        card.querySelector(".sym").focus();
+        return;
+      }
+
+      openHistory(symbol);
+    });
+
+    grid.appendChild(card);
     paint(i);
   }
 
-  const dot = document.getElementById('dot');
-  const status = document.getElementById('status');
+  document.getElementById("count").textContent =
+    count+(count===1?" stock":" stocks");
+}
 
-  if (syms.length === 0) {
-    dot.className = 'dot';
-    status.textContent = 'Ready · add a stock';
-  } else if (syms.every(s => data[s]?.live)) {
-    dot.className = 'dot';
-    status.textContent = 'Live · updates every 1s';
+function escapeAttribute(value) {
+  return String(value || "").replace(/[&<>"']/g,char=>({
+    "&":"&amp;",
+    "<":"&lt;",
+    ">":"&gt;",
+    '"':"&quot;",
+    "'":"&#39;"
+  })[char]);
+}
+
+async function refresh() {
+  const symbols = [
+    ...new Set(
+      st.syms.slice(0,st.n).map(norm).filter(Boolean)
+    )
+  ];
+
+  await Promise.all(symbols.map(async symbol=>{
+    data[symbol] = await getQuote(symbol);
+  }));
+
+  for (let i=0;i<st.n;i++) {
+    paint(i);
+  }
+
+  const dot = document.getElementById("dot");
+  const status = document.getElementById("status");
+
+  if (!symbols.length) {
+    dot.className = "dot";
+    status.textContent = "Ready · add a stock";
+  } else if (symbols.every(symbol=>data[symbol]?.live)) {
+    dot.className = "dot";
+    status.textContent = "Connected · refresh every 1s";
   } else {
-    dot.className = 'dot demo';
-    status.textContent = 'Some stock quotes unavailable';
+    dot.className = "dot warning";
+    status.textContent = "Some quotes unavailable";
   }
 }
-document.getElementById('plus').onclick=()=>{if(st.n<MAX){st.n++;save();build();refresh()}};
-document.getElementById('minus').onclick=()=>{if(st.n>1){st.n--;save();build();refresh()}};
-build();refresh();setInterval(refresh,POLL);
+
+/* Historical chart functions */
+
+function openHistory(symbol) {
+  historySymbol = symbol;
+  historyPeriod = "1D";
+
+  document.getElementById("historyModal").classList.add("open");
+  document.getElementById("historyTitle").textContent =
+    data[symbol]?.name || symbol;
+  document.getElementById("historySymbol").textContent = symbol;
+
+  loadHistory("1D");
+}
+
+function closeHistory() {
+  historyRequestId++;
+  document.getElementById("historyModal").classList.remove("open");
+}
+
+async function loadHistory(period) {
+  if (!historySymbol) return;
+
+  historyPeriod = period;
+
+  document.querySelectorAll(".period-btn").forEach(button=>{
+    button.classList.toggle(
+      "active",
+      button.dataset.period === period
+    );
+  });
+
+  const requestId = ++historyRequestId;
+
+  const chartArea = document.getElementById("historyChart");
+  chartArea.innerHTML =
+    '<div class="history-message">Loading historical data…</div>';
+
+  document.getElementById("historyChange").textContent = "";
+
+  try {
+    const response = await fetch(
+      "/api/quote?symbol="+encodeURIComponent(historySymbol)+
+      "&period="+encodeURIComponent(period)
+    );
+
+    if (!response.ok) throw new Error("Unable to load historical data");
+
+    const result = await response.json();
+
+    if (requestId !== historyRequestId) return;
+
+    if (!result.points || result.points.length < 2) {
+      throw new Error("Not enough historical data for this period");
+    }
+
+    const points = result.points;
+    const first = points[0].price;
+    const last = points[points.length-1].price;
+
+    const change = last-first;
+    const percentage = first ? change/first*100 : 0;
+    const up = change >= 0;
+
+    const currency = result.currency || "";
+
+    document.getElementById("historyTitle").textContent =
+      result.name || historySymbol;
+
+    document.getElementById("historySymbol").textContent =
+      historySymbol+" · "+period;
+
+    document.getElementById("historyPrice").innerHTML =
+      fmt(result.price,currency);
+
+    const changeElement = document.getElementById("historyChange");
+
+    changeElement.className = "history-change "+(up?"up":"down");
+
+    changeElement.textContent =
+      `${up?"▲":"▼"} ${Math.abs(change).toFixed(2)} `+
+      `(${Math.abs(percentage).toFixed(2)}%) over ${period}`;
+
+    chartArea.innerHTML = chart(points,up);
+
+    const chartContainer = chartArea.querySelector(".chart-inner");
+
+    attachChartHover(chartContainer,points,currency);
+
+  } catch (error) {
+    if (requestId !== historyRequestId) return;
+
+    chartArea.innerHTML =
+      `<div class="history-message">${escapeAttribute(error.message)}</div>`;
+
+    document.getElementById("historyPrice").textContent = "—";
+    document.getElementById("historyChange").textContent = "";
+  }
+}
+
+document.getElementById("historyClose").addEventListener(
+  "click",closeHistory
+);
+
+document.getElementById("historyModal").addEventListener(
+  "click",event=>{
+    if (event.target.id === "historyModal") closeHistory();
+  }
+);
+
+document.getElementById("historyPeriods").addEventListener(
+  "click",event=>{
+    const button = event.target.closest(".period-btn");
+    if (button) loadHistory(button.dataset.period);
+  }
+);
+
+document.addEventListener("keydown",event=>{
+  if (event.key === "Escape") closeHistory();
+});
+
+document.getElementById("plus").addEventListener("click",()=>{
+  if (st.n < MAX) {
+    st.n++;
+    save();
+    build();
+    refresh();
+  }
+});
+
+document.getElementById("minus").addEventListener("click",()=>{
+  if (st.n > 1) {
+    st.n--;
+    save();
+    build();
+    refresh();
+  }
+});
+
+build();
+refresh();
+setInterval(refresh,POLL);
 </script>
+
 </body>
 </html>
