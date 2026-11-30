@@ -8,6 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Devanagari:wght@400;500;700;800&display=swap" rel="stylesheet">
 <style>
 :root{--sky:#EAF4FD;--mist:#D3E8F9;--blue:#2F8FE3;--deep:#0E3A63;--ink:#10263B;--muted:#6C8299;--up:#13935B;--down:#D64545;--card:#fff}
 *{box-sizing:border-box;margin:0}
@@ -37,7 +38,24 @@ main{flex:1;min-height:0;display:grid;gap:12px}
 .top{display:flex;justify-content:space-between;align-items:center;gap:8px}
 .sym{width:100%;max-width:240px;border:0;border-radius:8px;background:var(--sky);padding:5px 9px;font:800 14px Manrope;color:var(--deep);text-transform:uppercase}
 .name{font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:55%}
-.price{font-size:clamp(24px,3.2vw,38px);font-weight:800;letter-spacing:-.02em;margin-top:8px;line-height:1.1}
+.price {
+    font-family: Manrope, sans-serif;
+    font-size: clamp(24px, 3.2vw, 38px);
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    margin-top: 8px;
+    line-height: 1.2;
+    display: flex;
+    align-items: baseline;
+    gap: 5px;
+}
+
+.currency-symbol {
+    font-family: "Noto Sans Devanagari", sans-serif;
+    font-size: 0.88em;
+    font-weight: 700;
+    letter-spacing: normal;
+}
 .chg{font-size:14px;font-weight:700;margin-top:2px}
 .up{color:var(--up)}.down{color:var(--down)}
 .chart{flex:1;min-height:40px;margin:8px -4px 2px}
@@ -131,25 +149,31 @@ const data={}, demoSeries={};
 const save=()=>{try{localStorage.setItem('tickwave',JSON.stringify(st))}catch(e){}};
 const norm = s => s.trim().toUpperCase();
 const fmt = (v, c) => {
-  const symbols = {
-    INR: '₹',
-    USD: '$',
-    EUR: '€',
-    GBP: '£',
-    JPY: '¥',
-    CNY: '¥',
-    CAD: 'C$',
-    AUD: 'A$',
-    SGD: 'S$',
-    CHF: 'CHF '
-  };
+    const symbols = {
+        INR: '₹',
+        USD: '$',
+        EUR: '€',
+        GBP: '£',
+        JPY: '¥',
+        CNY: '¥',
+        CAD: 'C$',
+        AUD: 'A$',
+        SGD: 'S$',
+        CHF: 'CHF '
+    };
 
-  const currencySymbol = symbols[c] || (c ? c + ' ' : '₹');
+    const currencySymbol = symbols[c] || (c ? c + ' ' : '₹');
 
-  return currencySymbol + Number(v).toLocaleString('en-IN', {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2
-  });
+    const formattedValue = Number(v).toLocaleString('en-IN', {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2
+    });
+
+    if (currencySymbol === '₹') {
+        return `<span class="currency-symbol">₹</span>${formattedValue}`;
+    }
+
+    return currencySymbol + formattedValue;
 };
 const cols=n=>n<=1?1:n<=2?2:n<=3?3:n<=4?2:n<=6?3:n<=9?(n===9?3:4):4;
 
